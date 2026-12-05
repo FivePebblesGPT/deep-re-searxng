@@ -11,7 +11,7 @@ All environment variables for `deep-re-searxng`, organized by concern. All varia
 
 When `SEARXNG_URL` contains multiple semicolon-separated URLs, they are treated as interchangeable replicas. Default mode fails over in order when an instance hard-fails or returns no results. A reachable `200 OK` response with an empty `results` array is considered healthy and does not trigger cooldown. Instances with 3 consecutive hard failures are skipped for 60 seconds.
 
-With `SEARXNG_FANOUT=true`, all healthy instances are queried in parallel. Results are deduplicated by canonical URL, the copy with the highest `score` is kept, and merged results are ordered by descending score. Capability discovery and filter guidance aggregate `/config` data from all reachable configured instances; `common` categories/engines work everywhere reachable, while `available` values are best-effort. A `/config` endpoint that fails is skipped for about 60 seconds before retry, or retried immediately when `searxng_instance_info` is called with `refresh=true`. Search suggestions use the first configured instance.
+With `SEARXNG_FANOUT=true`, all healthy instances are queried in parallel. Results are deduplicated by canonical URL, the copy with the highest `score` is kept, and merged results are ordered by descending score. Capability discovery and filter guidance aggregate `/config` data from all reachable configured instances; `common` categories/engines work everywhere reachable, while `available` values are best-effort. A `/config` endpoint that fails is skipped for about 60 seconds before retry, or retried immediately when `searxng_instance_info` is called with `refresh=true`. Search suggestions try replicas in order with a five-second deadline per attempt and stop at the first valid list, including an empty one. Autocomplete tracks failures independently of search. In multi-instance configurations, three consecutive autocomplete failures skip that replica for 60 seconds. If every replica fails or is cooling down, the tool returns an empty list.
 
 For SearXNG setup, direct verification, and replica troubleshooting, see
 [Operating Self-Hosted SearXNG with mcp-searxng](docs/self-hosted-searxng.md).
@@ -50,9 +50,27 @@ Percent-encode special characters in usernames or passwords before placing them 
 | `FETCH_TIMEOUT_MS` | No | `10000` | Maximum time in milliseconds to wait for a `web_url_read` fetch. The request is aborted and an error is returned if the server does not respond within this window. |
 | `SEARXNG_MAX_RESPONSE_BYTES` | No | `5242880` | Maximum retained bytes read from each SearXNG response: successful search JSON, HTML fallback, `/config`, and `/autocompleter`. It is a per-response admission limit, not an aggregate or concurrency cap. |
 
-`SEARXNG_MAX_RESPONSE_BYTES` accepts only a strict integer after surrounding JavaScript whitespace is trimmed. A leading `+` and leading zeros are accepted; `-0`, other non-positive values, fractions, exponents, suffixes, unsafe integers, and values outside the inclusive `1` through `16777216` range are invalid. Unset or blank uses `5242880` silently. An invalid value uses that default and emits one value-free warning per MCP server.
+`SEARXNG_MAX_RESPONSE_BYTES` accepts only a strict integer after surrounding JavaScript whitespace is trimmed. A leading `+` and leading zeros are accepted; `-0`, other non-positive values, fractions, exponents, suffixes, unsafe integers, and values outside the inclusive `1` through `16777216` range are invalid. Unset or blank uses `5242880` silently. An invalid value uses that default and emits one value-free warning per MCP server (and once during an enabled startup check).
 
-Search JSON and HTML fallback each receive their own full `SEARXNG_TIMEOUT_MS` deadline, so the fallback deadline is separate and additive; replica failover remains per instance and additive as well. `/config` and `/autocompleter` retain their fixed 5-second deadlines through body consumption. Oversized, stalled, partial, malformed, or read-failed responses do not populate successful caches or health state and follow the existing failure, negative-cache, or empty-array path.
+Search JSON and HTML fallback each receive their own full `SEARXNG_TIMEOUT_MS` deadline, so the fallback deadline is separate and additive; replica failover remains per instance and additive as well. On-demand `/config` and `/autocompleter` retain their fixed 5-second deadlines through body consumption. Oversized, stalled, partial, malformed, or read-failed responses do not populate successful caches or health state and follow the existing failure, negative-cache, or empty-array path.
+
+### Optional startup capability check
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `SEARXNG_STARTUP_HEALTHCHECK` | No | `false` | Only exact `true` enables one background `/config` check at process startup. Unset, blank, or any other value makes no startup capability request and emits no health-check warning. |
+| `SEARXNG_HEALTHCHECK_TIMEOUT_MS` | No | `5000` | Per-instance startup deadline in milliseconds, including response body consumption. Positive integer up to `2147483647`; invalid values warn and use `5000`. Unset or blank uses the default. On-demand capability calls keep their 5-second deadline. |
+
+The enabled check loads the existing categories/engines cache across configured
+replicas. It reports success or an actionable warning without waiting to register
+tools or serve either transport. An unavailable backend never prevents
+`web_url_read` from working. Startup failures do not enter the on-demand
+capability failure cache, so normal discovery can retry with its own deadline.
+Pending checks are cancelled when STDIO input ends or HTTP shuts down.
+A successful capability check does not guarantee that
+search engines are available. For HTTP 403, enable `format=json` in SearXNG
+`settings.yml` and check access to `/config`; for connection or TLS failures,
+check the configured URL, connectivity, and certificates.
 
 ## Tool Schema
 

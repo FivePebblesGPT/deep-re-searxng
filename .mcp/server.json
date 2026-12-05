@@ -7,12 +7,12 @@
     "url": "https://github.com/FivePebblesGPT/deep-re-searxng",
     "source": "github"
   },
-  "version": "2.9.0",
+  "version": "2.12.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "deep-re-searxng",
-      "version": "2.9.0",
+      "version": "2.12.0",
       "transport": {
         "type": "stdio"
       },

@@ -5,7 +5,7 @@ This repository combines work from two MIT-licensed upstream projects.
 ## mcp-searxng
 
 - Source: https://github.com/ihor-sokoliuk/mcp-searxng
-- Commit: `59635c3a4b3cca5aafc183570be3f56a6032dcdc` (v2.9.0)
+- Commit: `4b3f5c48e16803509db87d5a62da4897c0990d59` (v2.12.0)
 - Use: TypeScript MCP server, SearXNG search integration, URL reader, HTTP/STDIO transport, tests, and documentation baseline.
 - License: MIT. The original `LICENSE` file is preserved.
 

@@ -7,9 +7,14 @@
  */
 
 import { strict as assert } from 'node:assert';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, readFileSync, unlinkSync, rmdirSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import http from 'node:http';
+import { finished } from 'node:stream/promises';
 import { packageVersion } from '../../src/version.js';
 import {
   isWebUrlReadArgs,
@@ -20,8 +25,22 @@ import {
 import { isSearXNGWebSearchArgs } from '../../src/types.js';
 import { createConfigResource, createHelpResource } from '../../src/resources.js';
 import { testFunction, createTestResults, printTestSummary } from '../helpers/test-utils.js';
+import { spawnHttpCli, type SpawnedHttpCli } from '../e2e/helpers/spawn-server.js';
 
 const results = createTestResults();
+
+function terminalStdinScript(mode: string) {
+  return `
+    process.once('message', () => {
+      process.stdin.destroy(${mode === 'error-close' ? "new Error('controlled stdin failure')" : ''});
+      process.stdin.destroy();
+      process.disconnect();
+    });
+    process.channel.unref();
+    await import('./src/cli.ts');
+    process.send('ready');
+  `;
+}
 
 async function runTests() {
   console.log('🧪 Integration Testing: index.ts\n');
@@ -290,6 +309,132 @@ async function runTests() {
     const server = createMcpServer(createToolAdmissionController());
     assert.ok(server, 'should return a truthy value');
     assert.ok(server.server, 'should expose underlying Server via .server');
+  }, results);
+
+  await testFunction('CLI lists URL reader while startup check is pending and cancels it on EOF', async () => {
+    const messages = [
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: {
+        protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'startup-test', version: '1' },
+      } },
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+    ];
+    const script = `
+      const { setSearxngFetchForTesting } = await import('./src/proxy.ts');
+      let complete = false;
+      setSearxngFetchForTesting(async (_url, options) => new Promise((_resolve, reject) => {
+        options.signal.addEventListener('abort', () => { complete = true; process.stderr.write('check-aborted\\n'); reject(options.signal.reason); }, { once: true });
+      }));
+      const write = process.stdout.write.bind(process.stdout);
+      process.stdout.write = (...args) => {
+        if (String(args[0]).includes('web_url_read')) process.stderr.write('tools-before-check:' + !complete + '\\n');
+        return write(...args);
+      };
+      await import('./src/cli.ts');
+    `;
+    const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
+      cwd: process.cwd(),
+      env: { ...process.env, MCP_HTTP_PORT: '', SEARXNG_URL: 'https://one.example.com',
+        SEARXNG_STARTUP_HEALTHCHECK: 'true', SEARXNG_HEALTHCHECK_TIMEOUT_MS: '30000' },
+      windowsHide: true,
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', chunk => { stdout += String(chunk); if (stdout.includes('web_url_read')) child.stdin.end(); });
+    child.stderr.on('data', chunk => { stderr += String(chunk); });
+    const watchdog = setTimeout(() => child.kill(), 10000);
+    try {
+      const exited = new Promise<number | null>((resolve, reject) => { child.once('error', reject); child.once('close', resolve); });
+      child.stdin.write(messages.map(message => JSON.stringify(message)).join('\n') + '\n');
+      assert.equal(await exited, 0, stderr);
+      const responses = stdout.trim().split('\n').map(line => JSON.parse(line));
+      const list = responses.find(response => response.id === 2);
+      assert.ok(list?.result?.tools.some((tool: { name: string }) => tool.name === 'web_url_read'));
+      assert.match(stderr, /tools-before-check:true/);
+      assert.match(stderr, /check-aborted/);
+    } finally { clearTimeout(watchdog); child.kill(); }
+  }, results);
+
+  await testFunction('terminal stdin events cancel a stalled startup request and permit prompt CLI exit', async () => {
+    for (const enabled of [true, false]) {
+      for (const mode of ['end', 'close', 'error-close']) {
+        let ready!: () => void;
+        const started = new Promise<void>(resolve => { ready = resolve; });
+        const requests: Array<string | undefined> = [];
+        const mock = http.createServer(req => {
+          requests.push(req.url);
+          ready();
+        });
+        await new Promise<void>(resolve => mock.listen(0, '127.0.0.1', resolve));
+        const script = terminalStdinScript(mode);
+        const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
+          cwd: process.cwd(), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
+          env: { ...process.env, MCP_HTTP_PORT: '', SEARXNG_URL: `http://127.0.0.1:${(mock.address() as { port: number }).port}`,
+            SEARXNG_STARTUP_HEALTHCHECK: String(enabled), SEARXNG_HEALTHCHECK_TIMEOUT_MS: '30000' },
+        });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', chunk => { stdout += String(chunk); });
+        child.stderr.on('data', chunk => { stderr += String(chunk); });
+        child.once('message', () => { if (!enabled) ready(); });
+        const exited = new Promise<number | null>((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); });
+        const completed = Promise.all([exited, finished(child.stdout, { writable: false }), finished(child.stderr, { writable: false })]);
+        let expire!: (error: Error) => void;
+        const timeout = new Promise<never>((_, reject) => { expire = reject; });
+        const stop = () => { child.kill(); expire(new Error('CLI did not complete within the test deadline')); };
+        let watchdog = setTimeout(stop, 10000);
+        try {
+          await Promise.race([started, completed.then(() => { throw new Error(`CLI exited before readiness: ${stderr}`); }), timeout]);
+          clearTimeout(watchdog);
+          watchdog = setTimeout(stop, 3000);
+          if (mode === 'end') { child.disconnect(); child.stdin.end(); }
+          else child.send('destroy');
+          const [code] = await Promise.race([completed, timeout]);
+          assert.equal(code, 0, `${enabled}/${mode}: ${stderr}`);
+          assert.equal(stdout, '', 'terminal events must preserve JSON-RPC stdout');
+          if (mode === 'error-close') assert.match(stderr, /controlled stdin failure/);
+          assert.deepEqual(requests, enabled ? ['/config'] : []);
+        } finally {
+          clearTimeout(watchdog);
+          child.kill();
+          mock.closeAllConnections();
+          await new Promise<void>(resolve => mock.close(() => resolve()));
+        }
+      }
+    }
+  }, results);
+
+  await testFunction('HTTP serves health and lists tools while startup capability request stalls', async () => {
+    const scratch = mkdtempSync(path.join(tmpdir(), 'startup-check-test-'));
+    const marker = path.join(scratch, 'started');
+    let server: SpawnedHttpCli | undefined;
+    const client = new Client({ name: 'startup-http-test', version: '1' });
+    const script = `
+      process.env.SEARXNG_URL = 'https://one.example.com';
+      process.env.SEARXNG_STARTUP_HEALTHCHECK = 'true';
+      process.env.SEARXNG_HEALTHCHECK_TIMEOUT_MS = '30000';
+      const { setSearxngFetchForTesting } = await import('./src/proxy.ts');
+      const { writeFileSync } = await import('node:fs');
+      setSearxngFetchForTesting(async (_url, options) => new Promise((_resolve, reject) => {
+        writeFileSync(${JSON.stringify(marker)}, 'started');
+        options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true });
+      }));
+      await import('./src/cli.ts');
+    `;
+    try {
+      server = await spawnHttpCli({ args: ['--import', 'tsx', '--input-type=module', '-e', script], readyTimeoutMs: 5000 });
+      await client.connect(new StreamableHTTPClientTransport(server.url));
+      assert.ok((await client.listTools()).tools.some(tool => tool.name === 'web_url_read'));
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- owned test marker
+      assert.equal(readFileSync(marker, 'utf8'), 'started');
+      assert.equal((server.health as { status: string }).status, 'healthy');
+    } finally {
+      await client.close(); await server?.close();
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- owned test marker
+      if (existsSync(marker)) unlinkSync(marker);
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- empty owned test directory
+      rmdirSync(scratch);
+    }
   }, results);
 
   await testFunction('createMcpServer returns independent instances per call', () => {

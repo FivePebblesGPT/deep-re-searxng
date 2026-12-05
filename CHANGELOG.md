@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Deep Re SearXNG fork
 
+- Update the bundled MCP server from upstream v2.9.0 through v2.12.0.
 - Merge the server improvements through upstream v2.9.0, including MCP v2,
   bounded parallel search pages, PDF text extraction and HTTP lifecycle fixes.
 - Preserve the bundled local search stack, six research skills and delegated agent.
@@ -15,6 +16,80 @@ Versions follow [Semantic Versioning](https://semver.org/).
   fork's `field_categories` format.
 - Accept npm 12's keyed `npm pack --json` output in packed-consumer verification,
   while preserving support for earlier npm array output.
+
+## [2.12.0] - 2026-11-24
+
+### Added
+
+- Search suggestions now try SearXNG replicas in configuration order and stop at the first valid list, including an empty list. Each attempt has a five-second deadline. Autocomplete failures are tracked independently of search health. [#373](https://github.com/ihor-sokoliuk/mcp-searxng/pull/373)
+
+### Fixed
+
+- Instance discovery now honors `enabled: false` in SearXNG's engine configuration and continues to recognize the legacy `disabled` flag. Thanks to @interplanetarychris for the fix and regression tests. [#362](https://github.com/ihor-sokoliuk/mcp-searxng/pull/362)
+- Source-checkout Docker builds exclude root and nested private dotenv files before the builder copies the source. The tracked public templates remain available. [#374](https://github.com/ihor-sokoliuk/mcp-searxng/pull/374)
+
+### Build and dependencies
+
+- Build and run the official container on Node.js 26 LTS. The npm package continues to support Node.js 22 and later. [#367](https://github.com/ihor-sokoliuk/mcp-searxng/pull/367)
+- Update express-rate-limit to 8.7.5, jose to 6.2.18, fast-check to 4.11.0 and the pinned Scorecard Action to 2.6.0. [#372](https://github.com/ihor-sokoliuk/mcp-searxng/pull/372)
+
+Thanks to @ihor-sokoliuk for maintenance, verification and release.
+
+## [2.11.0] - 2026-11-17
+
+### Added
+
+- Make image search discoverable through `searxng_web_search` with `categories="images"` and `result_detail="full"`. Full text now includes available resolution alongside image and thumbnail URLs; full JSON preserves image metadata and compact output keeps its existing shape. [#365](https://github.com/ihor-sokoliuk/mcp-searxng/pull/365)
+
+### Fixed
+
+- Correct v2.5.0 changelog credits: @shauneccles reported the degraded-search issue, @tdhooghe contributed an unmerged proposal, and @ihor-sokoliuk delivered the fix in #308. [#363](https://github.com/ihor-sokoliuk/mcp-searxng/pull/363)
+
+### Security and maintenance
+
+- Update Hono to 4.13.18 and refresh ESLint/TypeScript ESLint tooling. The tested dependency graph has no production advisories; four moderate development-only affected-package entries remain in the coverage-tool dependency chain. Audit results apply to the repository lockfile and builds using it; existing consumers must refresh their own locks. The supported Node.js range remains unchanged. [#364](https://github.com/ihor-sokoliuk/mcp-searxng/pull/364)
+
+### Contributors
+
+- @ihor-sokoliuk — maintenance, feature delivery, verification and release.
+
+## [2.10.1] - 2026-11-11
+
+### Fixed
+
+- Await already-started retained HTTP session cleanup during shutdown, including after a request-timeout response has flushed. Resource closure remains once-only and shares the original five-second shutdown budget. [#356](https://github.com/ihor-sokoliuk/mcp-searxng/pull/356)
+- Cancel the optional startup capability request when stdin closes or errors without a normal EOF, allowing STDIO processes to exit promptly. [#358](https://github.com/ihor-sokoliuk/mcp-searxng/pull/358)
+
+### Maintenance
+
+- Update express-rate-limit to 8.7.4, jose to 6.2.17, node-html-parser to 9.0.7, Undici to 7.30.2, supertest to 7.3.2, and TypeScript ESLint parser/plugin to 8.72.2. The lockfile also refreshes superagent to 10.4.2 and the shared qs parser to 6.17.1. Refresh pinned CodeQL, Docker login, and Cosign installer Actions. [#357](https://github.com/ihor-sokoliuk/mcp-searxng/pull/357)
+- The release production dependency audit is clean. Eleven moderate development-only audit entries remain. Audit results apply to the repository lockfile and builds using it; existing consumers must refresh their own locks.
+
+### Compatibility
+
+Node.js 22 or later remains supported. The Docker base remains on Node.js 24.22.1. NPX, Docker, STDIO and HTTP invocation remain supported, and startup capability checking remains opt-in. Source-level and deep npm imports remain unsupported.
+
+### Contributors
+
+- @ihor-sokoliuk — maintenance, implementation and release verification.
+
+## [2.10.0] - 2026-11-03
+
+### Added
+
+- Add an opt-in background SearXNG capability check with `SEARXNG_STARTUP_HEALTHCHECK=true`. The server becomes available without waiting for the check; successful results warm the existing capability cache. Configure its per-instance deadline with `SEARXNG_HEALTHCHECK_TIMEOUT_MS` (default 5000 ms). Startup failures are warning-only and do not populate the normal failure cache. [#351](https://github.com/ihor-sokoliuk/mcp-searxng/pull/351)
+
+### Security and maintenance
+
+- Refresh compatible express-rate-limit, jose, node-html-parser, ESLint and eslint-plugin-security dependencies. Resolve the SDK-supported `@hono/node-server` 2.1.6 adapter in the lockfile. The release production dependency audit is clean; 12 moderate development-only audit entries remain. This result applies to the repository lockfile and builds using it; existing consumers must refresh their own dependency locks. [#352](https://github.com/ihor-sokoliuk/mcp-searxng/pull/352)
+
+### Compatibility
+
+Startup behavior is unchanged unless the new check is explicitly enabled. Ordinary on-demand capability requests retain their existing timeout. Node.js 22 or later remains required, and the Docker runtime remains on Node.js 24.22.1. NPX, Docker, STDIO and HTTP invocation remain supported.
+
+### Contributors
+
+- @ihor-sokoliuk — maintenance, implementation and release verification.
 
 ## [2.9.0] - 2026-10-27
 
@@ -157,8 +232,9 @@ This minor release adds retained-stateful HTTP controls. Modern HTTP, legacy sta
 
 ### Contributors
 
-- @tdhooghe — reported degraded-search behavior and contributed the prior implementation discussion in [#262](https://github.com/ihor-sokoliuk/mcp-searxng/issues/262) and [#299](https://github.com/ihor-sokoliuk/mcp-searxng/pull/299).
-- @ihor-sokoliuk — implementation, verification, dependency maintenance and release.
+- @shauneccles — reported degraded-search behavior in [#262](https://github.com/ihor-sokoliuk/mcp-searxng/issues/262).
+- @tdhooghe — contributed a proposed fix and implementation discussion in [#299](https://github.com/ihor-sokoliuk/mcp-searxng/pull/299), which was closed without merging.
+- @ihor-sokoliuk — delivered the degraded-search fix in [#308](https://github.com/ihor-sokoliuk/mcp-searxng/pull/308), plus verification, dependency maintenance and release.
 
 ## [2.4.0] - 2026-09-22
 
