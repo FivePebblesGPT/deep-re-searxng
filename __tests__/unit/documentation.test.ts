@@ -268,7 +268,9 @@ function assertCiCommonJob(ci: string): void {
   }
   assert.match(ci, /run:\s*npm run test:coverage\s*\n\s*- name: E2E tests\s*\n\s*run:\s*npm run test:e2e/u);
   assert.doesNotMatch(ci, /^\s*include\s*:/mu);
-  assert.doesNotMatch(ci, /^\s*if\s*:/mu);
+  assert.deepEqual(ci.match(/^[ \t]*if\s*:.*$/gmu), [
+    "    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'",
+  ], 'the only CI condition must skip Dependabot pull requests without filtering Node versions');
   assert.doesNotMatch(ci, /continue-on-error\s*:/u);
 }
 
