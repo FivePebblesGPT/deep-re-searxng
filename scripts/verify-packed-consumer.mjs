@@ -189,6 +189,16 @@ function packedPdfSmokeScript() {
   ].join('\n');
 }
 
+export function normalizePackReport(report) {
+  const artifacts = Array.isArray(report)
+    ? report
+    : report && typeof report === 'object' ? Object.values(report) : [];
+  if (artifacts.length !== 1 || typeof artifacts[0]?.filename !== 'string') {
+    fail('infrastructure', 'npm pack did not report exactly one artifact');
+  }
+  return artifacts;
+}
+
 function copyVerifiedArtifact(artifactPath, artifactOutput) {
   try {
     copyFileSync(artifactPath, path.resolve(artifactOutput));
@@ -252,19 +262,13 @@ export function verifyPackedConsumer({
         spawn,
       },
     );
-    let packedArtifacts;
+    let packReport;
     try {
-      packedArtifacts = JSON.parse(packOutput);
+      packReport = JSON.parse(packOutput);
     } catch {
       fail('infrastructure', 'npm pack returned invalid JSON');
     }
-    if (
-      !Array.isArray(packedArtifacts)
-      || packedArtifacts.length !== 1
-      || typeof packedArtifacts[0]?.filename !== 'string'
-    ) {
-      fail('infrastructure', 'npm pack did not report exactly one artifact');
-    }
+    const packedArtifacts = normalizePackReport(packReport);
     const artifactPath = path.join(artifactDirectory, packedArtifacts[0].filename);
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- npm pack reports a file in the verifier-owned artifact directory
     if (!existsSync(artifactPath)) {

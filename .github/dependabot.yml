@@ -1,11 +1,12 @@
 version: 2
+# A zero limit disables version-update PRs without disabling security updates.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
       dev-dependencies:
         patterns: ["*"]
@@ -19,7 +20,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
       github-actions:
         patterns: ["*"]
@@ -29,7 +30,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
       docker:
         patterns: ["*"]

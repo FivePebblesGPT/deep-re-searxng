@@ -34,6 +34,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install research validator dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          printf '%s\n' "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
       - name: Lint
         run: npm run lint
 

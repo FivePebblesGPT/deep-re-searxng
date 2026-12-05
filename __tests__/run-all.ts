@@ -37,6 +37,7 @@ import { runTests as runTlsConfigTests } from './unit/tls-config.test.js';
 import { runTests as runHttpServerUnitTests } from './unit/http-server.test.js';
 import { runTests as runVersionTests } from './unit/version.test.js';
 import { runTests as runHttpSecurityTests } from './unit/http-security.test.js';
+import { runTests as runResearchAssetsTests } from './unit/research-assets.test.js';
 import { runTests as runPackedConsumerTests } from './unit/packed-consumer.test.js';
 import { runTests as runDocumentationTests } from './unit/documentation.test.js';
 import { runTests as runSearxngResponseTests } from './unit/searxng-response.test.js';
@@ -85,6 +86,7 @@ const testSuites: TestSuite[] = [
   { name: 'HTTP Server', category: 'unit', run: runHttpServerUnitTests },
   { name: 'Version', category: 'unit', run: runVersionTests },
   { name: 'HTTP Security', category: 'unit', run: runHttpSecurityTests },
+  { name: 'Deep Research Assets', category: 'unit', run: runResearchAssetsTests },
   { name: 'Packed Consumer Verification', category: 'unit', run: runPackedConsumerTests },
   { name: 'Documentation', category: 'unit', run: runDocumentationTests },
   { name: 'SearXNG Response', category: 'unit', run: runSearxngResponseTests },

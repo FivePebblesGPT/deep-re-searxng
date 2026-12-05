@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import {
   assertMcpSmokeResponses, assertArtifactMetadata, assertPublishWorkflowContract,
   assertSafeDependencyTree, assertZeroProductionAudit, runCheckedCommand,
-  verifyPackedConsumer,
+  verifyPackedConsumer, normalizePackReport,
 } from '../../scripts/verify-packed-consumer.mjs';
 import {
   createTestResults,
@@ -662,6 +662,14 @@ async function runOrchestrationTests(): Promise<void> {
 
 export async function runTests(): Promise<TestResult> {
   console.log('Testing: packed consumer release verification\n');
+  await testFunction('normalizes npm array and npm 12 keyed pack reports without accepting ambiguity', () => {
+    const artifact = { filename: 'deep-re-searxng-2.9.0.tgz', files: [] };
+    assert.deepEqual(normalizePackReport([artifact]), [artifact]);
+    assert.deepEqual(normalizePackReport({ 'deep-re-searxng': artifact }), [artifact]);
+    for (const invalid of [null, [], {}, [artifact, artifact], { first: artifact, second: artifact }, { error: 'failed' }]) {
+      assert.throws(() => normalizePackReport(invalid), /exactly one artifact/);
+    }
+  }, results);
   await runDependencyContractTests();
   await runProcessContractTests();
   await runWorkflowContractTests();

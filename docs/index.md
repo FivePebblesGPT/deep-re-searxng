@@ -1,10 +1,11 @@
-# mcp-searxng documentation
+# Deep Re SearXNG Documentation
 
 Choose the task you want to complete. Start with the [README](../README.md) if
 you are connecting mcp-searxng for the first time.
 
 | I want to… | Guide |
 |---|---|
+| Run the bundled search stack and deep-research skills | [Deep research setup](deep-research.md) |
 | Connect my MCP client | [Client recipes](client-configurations.md) |
 | Search and read a source | [Tools and examples](tools.md) |
 | Diagnose a failure | [Troubleshooting](troubleshooting.md) |

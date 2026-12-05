@@ -84,9 +84,6 @@ function markdownAnchors(document: string): string[] {
 
 const researchGuideUrl = new URL('../../docs/research-workflow.md', import.meta.url);
 const deploymentGuideUrl = new URL('../../docs/deployment-profiles.md', import.meta.url);
-const baseComposeUrl = new URL('../../docker-compose.yml', import.meta.url);
-const resourceOverlayUrl = new URL('../../docker-compose.resources.yml', import.meta.url);
-const httpOverlayUrl = new URL('../../docker-compose.http.yml', import.meta.url);
 const markdownFence = String.fromCharCode(96).repeat(3);
 const workflowUrls = {
   ci: new URL('../../.github/workflows/ci.yml', import.meta.url),
@@ -713,11 +710,9 @@ export async function runTests(): Promise<TestResult> {
     const guide = readText(deploymentGuideUrl);
     const readme = readText(new URL('../../README.md', import.meta.url));
     const configuration = readText(new URL('../../CONFIGURATION.md', import.meta.url));
-    const compose = readText(new URL('../../docker-compose.yml', import.meta.url));
     assert.ok(guide.startsWith('# Measured MCP Deployment Profiles'));
     assert.ok(readme.includes('/docs/deployment-profiles.md)'));
     assert.ok(configuration.includes('(docs/deployment-profiles.md)'));
-    assert.ok(compose.includes('docs/deployment-profiles.md'));
   }, results);
 
   await testFunction('deployment measurements are traceable and recommendations remain bounded', () => {
@@ -739,11 +734,9 @@ export async function runTests(): Promise<TestResult> {
     }
   }, results);
 
-  await testFunction('deployment profiles use current configuration and valid MCP-only Compose fields', () => {
+  await testFunction('deployment profiles use current MCP configuration', () => {
     const guide = readText(deploymentGuideUrl);
     const configuration = readText(new URL('../../CONFIGURATION.md', import.meta.url));
-    const baseCompose = readText(baseComposeUrl);
-    const overlay = readText(resourceOverlayUrl);
     const variables = [
       'SEARXNG_MAX_RESULTS',
       'FETCH_TIMEOUT_MS',
@@ -766,31 +759,12 @@ export async function runTests(): Promise<TestResult> {
       assert.ok(guide.includes(`\`${variable}\``), `guide must name ${variable}`);
       assert.ok(configuration.includes(`\`${variable}\``), `configuration must still define ${variable}`);
     }
-    assert.ok(overlay.includes('cpus: ${MCP_SEARXNG_CPUS:-0.50}'));
-    assert.ok(overlay.includes('mem_limit: ${MCP_SEARXNG_MEMORY_LIMIT:-256m}'));
-    assert.ok(overlay.includes('mem_reservation: ${MCP_SEARXNG_MEMORY_RESERVATION:-192m}'));
-    assert.ok(!overlay.includes('\n  searxng:'), 'resource overlay must not add or size SearXNG');
-    assert.ok(!baseCompose.includes('ports:'), 'base Compose file must remain STDIO-only');
-    assert.ok(!baseCompose.includes('MCP_HTTP_'), 'base Compose file must not select HTTP transport');
   }, results);
 
-  await testFunction('deployment HTTP Compose profile is fail-closed and service-aware', () => {
+  await testFunction('deployment guide points to the upstream HTTP Compose profile and explains safe use', () => {
     const guide = readText(deploymentGuideUrl);
     const normalizedGuide = guide.replace(/\s+/gu, ' ');
-    const overlay = readText(httpOverlayUrl);
-    for (const contract of [
-      'MCP_HTTP_PORT=${MCP_HTTP_PORT:-3000}',
-      'MCP_HTTP_HOST=0.0.0.0',
-      'MCP_HTTP_HARDEN=true',
-      'MCP_HTTP_AUTH_TOKEN=${MCP_HTTP_AUTH_TOKEN:?',
-      'MCP_HTTP_ALLOWED_ORIGINS=${MCP_HTTP_ALLOWED_ORIGINS:?',
-      'MCP_HTTP_ALLOWED_HOSTS',
-      'MCP_HTTP_TRUST_PROXY',
-      '${MCP_SEARXNG_HTTP_BIND_ADDRESS:-127.0.0.1}',
-      '${MCP_SEARXNG_HTTP_PUBLISHED_PORT:-3000}',
-    ]) {
-      assert.ok(overlay.includes(contract), `HTTP overlay must include ${contract}`);
-    }
+    assert.ok(guide.includes('https://github.com/ihor-sokoliuk/mcp-searxng/tree/v2.9.0'));
     for (const composeFile of [
       'docker-compose.yml',
       'docker-compose.http.yml',
@@ -809,6 +783,17 @@ export async function runTests(): Promise<TestResult> {
     assert.ok(normalizedGuide.includes('prints expanded environment values'));
     assert.ok(normalizedGuide.includes('differs from `MCP_HTTP_PORT`'));
     assert.ok(normalizedGuide.includes('published port in `MCP_HTTP_ALLOWED_HOSTS`'));
+  }, results);
+
+  await testFunction('bundled Compose reserves host port 3000 for the on-demand proxy', () => {
+    const compose = readText(new URL('../../compose.yaml', import.meta.url));
+    const guide = readText(new URL('../../docs/deep-research.md', import.meta.url));
+    assert.match(compose, /^\s+- "127\.0\.0\.1:3010:3000"$/mu);
+    assert.doesNotMatch(compose, /127\.0\.0\.1:3000:/u);
+    assert.ok(compose.includes('MCP_HTTP_PORT: "3000"'));
+    assert.ok(compose.includes('${SEARXNG_SETTINGS_DIR:-./searxng}:/etc/searxng:rw'));
+    assert.ok(guide.includes('http://127.0.0.1:3010/mcp'));
+    assert.ok(guide.includes('http://127.0.0.1:3000/mcp'));
   }, results);
 
   await testFunction('public docs define the configurable search response default and precedence', () => {

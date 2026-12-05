@@ -1,6 +1,6 @@
 # Configuration Reference
 
-All environment variables for `mcp-searxng`, organized by concern. All variables are optional unless marked required.
+All environment variables for `deep-re-searxng`, organized by concern. All variables are optional unless marked required.
 
 ## Core
 
@@ -608,7 +608,7 @@ This client starts the server. Keep optional settings limited to what you need.
   "mcpServers": {
     "searxng": {
       "command": "npx",
-      "args": ["-y", "mcp-searxng"],
+      "args": ["-y", "deep-re-searxng"],
       "env": {
         "SEARXNG_URL": "https://search.example.com",
         "SEARXNG_MAX_RESULTS": "10"

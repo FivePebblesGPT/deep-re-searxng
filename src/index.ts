@@ -439,7 +439,7 @@ export function createMcpServer(admissionController: ToolAdmissionController, mo
 
   const mcpServer = new McpServer(
     {
-      name: "ihor-sokoliuk/mcp-searxng",
+      name: "local/deep-re-searxng",
       version: packageVersion,
     },
     {

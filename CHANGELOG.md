@@ -5,6 +5,18 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Deep Re SearXNG fork
+
+- Update the bundled MCP server from upstream v2.9.0 through v2.12.0.
+- Merge the server improvements through upstream v2.9.0, including MCP v2,
+  bounded parallel search pages, PDF text extraction and HTTP lifecycle fixes.
+- Preserve the bundled local search stack, six research skills and delegated agent.
+- Require Node.js 22+ and refresh repository metadata for FivePebblesGPT.
+- Adapt the research validator's fail-closed schema fixes while retaining the
+  fork's `field_categories` format.
+- Accept npm 12's keyed `npm pack --json` output in packed-consumer verification,
+  while preserving support for earlier npm array output.
+
 ## [2.12.0] - 2026-11-24
 
 ### Added

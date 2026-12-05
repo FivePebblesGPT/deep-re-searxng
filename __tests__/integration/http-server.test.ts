@@ -2164,7 +2164,7 @@ async function runTests() {
     assert.equal(res.body.status, 'healthy');
     assert.equal(res.body.transport, 'http');
     assert.ok(typeof res.body.version === 'string');
-    assert.equal(res.body.server, 'ihor-sokoliuk/mcp-searxng');
+    assert.equal(res.body.server, 'local/deep-re-searxng');
   }, results);
 
   await testFunction('origin boundary rejects every present invalid Origin before parsers, CORS, limits, auth, or server construction', async () => {
@@ -2376,7 +2376,7 @@ async function runTests() {
         ['server', 'status', 'transport', 'version'],
       );
       assert.equal(res.body.status, 'healthy');
-      assert.equal(res.body.server, 'ihor-sokoliuk/mcp-searxng');
+      assert.equal(res.body.server, 'local/deep-re-searxng');
       assert.equal(res.body.transport, 'http');
       assert.equal(typeof res.body.version, 'string');
       assert.equal(res.headers['access-control-allow-origin'], undefined);
