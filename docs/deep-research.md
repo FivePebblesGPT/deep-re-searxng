@@ -12,19 +12,42 @@ From this repository, start SearXNG, Valkey and the fork's HTTP MCP server:
 ```bash
 docker compose -f compose.yaml up -d --build
 docker compose -f compose.yaml ps
-curl --fail http://127.0.0.1:3000/health
+curl --fail http://127.0.0.1:3010/health
 curl --fail 'http://127.0.0.1:8080/search?q=searxng&format=json'
 ```
 
 SearXNG JSON search is enabled in `searxng/settings.yml`. Replace its example
 `server.secret_key` for your deployment. Compose sets the internal
-`SEARXNG_URL=http://searxng:8080`; clients connect to
-`http://127.0.0.1:3000/mcp`. `SEARXNG_PORT` and `MCP_HTTP_PORT` change host ports.
-Inspect `docker compose -f compose.yaml logs` when diagnosing startup failures.
+`SEARXNG_URL=http://searxng:8080`; `SEARXNG_PORT` changes the SearXNG host port.
+Set `SEARXNG_SETTINGS_DIR` to an absolute path to mount private SearXNG settings
+outside the checkout. Docker support and access to image/build dependencies are
+required.
 
-Use `-f compose.yaml` explicitly: the repository also retains the upstream
-`docker-compose.yml`/overlays as MCP-only examples. They do not start this bundled
-search stack. Docker support and access to image/build dependencies are required.
+The MCP container listens on port 3000 and is published on host port 3010.
+Standalone clients use `http://127.0.0.1:3010/mcp`. In a socket-activated
+installation, the proxy owns host port 3000 and forwards to 3010; clients use
+`http://127.0.0.1:3000/mcp`. Both modes use the same `compose.yaml`. The
+containers have no automatic restart policy so the proxy can manage their
+lifecycle.
+
+### Recovering a local deployment
+
+If the stack no longer starts after moving or adapting it to another agent host:
+
+1. Run `docker compose -f compose.yaml config --quiet`. Restore a missing
+   `compose.yaml` from version control before rebuilding.
+2. Inspect `docker compose -f compose.yaml ps` and `logs` using the same project
+   name and `SEARXNG_SETTINGS_DIR` as the launcher.
+3. For a socket-activated deployment, check both the listener and its backend.
+   A live proxy can accept connections even after its containers have stopped.
+   With `systemd-socket-proxyd`, use `--exit-idle-time=15min` and a service
+   `ExecStopPost` that stops Compose. This keeps shutdown in the service lifecycle
+   and lets the listening socket activate the stack on the next request. A
+   separate timer that stops only the containers leaves a stale proxy behind.
+4. Verify `/health`, then make real MCP search and URL-read calls. For source
+   development, `SEARXNG_LIVE_URL=http://127.0.0.1:8080 npm run test:e2e` also
+   exercises the live search backend. A socket-activated installation should
+   additionally pass a connect → idle shutdown → reconnect cycle.
 
 ## Python and local development
 

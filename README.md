@@ -11,13 +11,16 @@ for local Node development. See [NOTICE.md](NOTICE.md) for source revisions.
 git clone https://github.com/FivePebblesGPT/deep-re-searxng.git
 cd deep-re-searxng
 docker compose -f compose.yaml up -d --build
-curl --fail http://127.0.0.1:3000/health
+curl --fail http://127.0.0.1:3010/health
 ```
 
 Follow [Deep research setup](docs/deep-research.md) for the six skills, agent
-configuration, Python validation and workflow. The default `compose.yaml` starts
-SearXNG, Valkey and this fork's MCP HTTP service; `docker-compose.yml` is the
-separate upstream MCP-only STDIO example and requires an existing SearXNG URL.
+configuration, Python validation and workflow. [`compose.yaml`](compose.yaml)
+starts SearXNG, Valkey and this fork's MCP HTTP service. Use
+`http://127.0.0.1:3010/mcp` to connect directly, or
+`http://127.0.0.1:3000/mcp` when using the on-demand proxy. Set
+`SEARXNG_SETTINGS_DIR` to the absolute path to your private SearXNG settings
+directory, if you have one.
 
 The server reference below is retained from upstream. Its NPX/Docker recipes
 install the upstream server distribution, not this fork's source-only research
@@ -242,7 +245,7 @@ Use the same config above, replacing `isokoliuk/mcp-searxng:latest` with `mcp-se
 <details>
 <summary>Docker Compose</summary>
 
-`docker-compose.yml`:
+Example `docker-compose.yml` from [upstream v2.9.0](https://github.com/ihor-sokoliuk/mcp-searxng/blob/v2.9.0/docker-compose.yml):
 
 ```yaml
 services:
@@ -254,7 +257,11 @@ services:
       # Add optional variables as needed — see CONFIGURATION.md
 ```
 
-The tracked Compose file is intentionally STDIO-only and publishes no network ports; MCP clients launch it with an absolute Compose-file path and `docker compose run --rm -T`, not `docker compose up`. The `-T` flag prevents pseudo-TTY allocation so MCP JSON-RPC stays on raw standard input and output. Compose fails before launch unless the MCP client supplies `SEARXNG_URL`.
+Save this example separately if you want to run the upstream MCP-only STDIO
+service. It publishes no network ports; MCP clients launch it with an absolute
+Compose-file path and `docker compose run --rm -T`. The `-T` flag prevents
+pseudo-TTY allocation so MCP JSON-RPC stays on raw standard input and output.
+Compose fails before launch unless the MCP client supplies `SEARXNG_URL`.
 
 MCP client config:
 
@@ -276,7 +283,8 @@ MCP client config:
 }
 ```
 
-If you previously used the tracked file as an HTTP service on port 8080, put the HTTP settings in an untracked `docker-compose.override.yml`:
+To run the upstream example as an HTTP service on port 8080, save the HTTP
+settings alongside it as `docker-compose.override.yml`:
 
 ```yaml
 services:

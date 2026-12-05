@@ -108,7 +108,10 @@ values with the selected profile and watch for throttling or OOM termination.
 
 ### Standalone HTTP with Compose
 
-The base `docker-compose.yml` remains STDIO-only. Add
+This MCP-only profile uses the files from the
+[upstream v2.9.0 checkout](https://github.com/ihor-sokoliuk/mcp-searxng/tree/v2.9.0).
+Run the commands in this section and the Compose monitoring example below from
+that checkout. The base `docker-compose.yml` is STDIO-only. Add
 `docker-compose.http.yml` to enable a standalone hardened Streamable HTTP
 service, and optionally add `docker-compose.resources.yml` for balanced
 resource defaults.
