@@ -30,6 +30,23 @@ installation, the proxy owns host port 3000 and forwards to 3010; clients use
 containers have no automatic restart policy so the proxy can manage their
 lifecycle.
 
+### Socket activation
+
+The user service and socket live in [`systemd/`](../systemd). From this checkout:
+
+```bash
+mkdir -p "$HOME/.config/systemd/user"
+ln -s "$PWD/systemd/deep-re-searxng.service" "$HOME/.config/systemd/user/"
+ln -s "$PWD/systemd/deep-re-searxng.socket" "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user enable --now deep-re-searxng.socket
+```
+
+The service expects `~/Repos/FivePebblesGPT/deep-re-searxng` as its working
+directory. If the checkout lives elsewhere, override `WorkingDirectory` with
+a service drop-in. Set `COMPOSE_FILE` in a drop-in to select additional Compose
+files for both startup and shutdown.
+
 ### Route SearXNG through Throne
 
 On a Linux host, Compose starts a relay for Throne's HTTP proxy on
@@ -62,11 +79,13 @@ systemd service as well, so future activations leave the relay off.
 
 ### Replace the Throne relay with Xray
 
-Save the Deep Re SearXNG subscription URL as the only line of a private file.
-Set `XRAY_SUBSCRIPTION_FILE` to its absolute path; the default is
-`~/.config/opencode/deep-research/xray-subscription-url`. Make the file readable
-by the user in `XRAY_PROXY_USER` (default `1000:1000`). The URL is mounted as a
-secret, and Xray's generated configuration lives in temporary container storage.
+Save the Deep Re SearXNG subscription URL as the only line of
+`.xray-subscription-url` in the repository root. This file is excluded from Git
+and Docker builds. Set `XRAY_SUBSCRIPTION_FILE` to use a different file.
+Make the file readable only by the user in `XRAY_PROXY_USER` (default
+`1000:1000`; the systemd user service uses your UID and GID). The URL is
+mounted as a secret, and Xray's generated configuration lives in temporary
+container storage.
 
 In your private SearXNG settings, replace `http://throne-relay:12334` with
 `http://xray-proxy:12334` under `outgoing.proxies`. Then launch:
@@ -76,8 +95,10 @@ docker compose -f compose.yaml -f compose.xray.yaml up -d --build --wait
 ```
 
 For IEEE2SearXNG, use `-f compose.yaml -f compose.xray.yaml -f ../IEEE2SearXNG/compose.ieee.yaml`
-and set `IEEE_XPLORE_PROXY=http://xray-proxy:12334`. Apply the same file list
-and environment to both the start and stop commands if using socket activation.
+and set `IEEE_XPLORE_PROXY=http://xray-proxy:12334`. For socket activation, set
+`Environment=COMPOSE_FILE=compose.yaml:compose.xray.yaml` in a service drop-in,
+appending `:../IEEE2SearXNG/compose.ieee.yaml` and the `IEEE_XPLORE_PROXY`
+environment variable when that adapter is installed.
 
 The Xray overlay disables the two Throne relay containers. The proxy accepts
 HTTPS subscriptions that return plain-text or base64-encoded Hysteria2 share

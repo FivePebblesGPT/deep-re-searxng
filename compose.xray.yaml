@@ -34,10 +34,19 @@ services:
       timeout: 3s
       retries: 8
 
+  ieee-xplore:
+    environment:
+      # Both overlays can be applied in any order; only the active upstream
+      # (throne-relay or xray-proxy) should be reachable by this name.
+      IEEE_XPLORE_PROXY: ${IEEE_XPLORE_PROXY:-http://xray-proxy:12334}
+
 networks:
   ieee-xplore:
-    internal: true
+    # Not internal: the worker's Chromium must reach external DNS and the
+    # Hysteria2 tunnels directly. This redefinition only exists so the overlay
+    # can be applied on its own; IEEE2SearXNG's overlay owns the real setting.
+    internal: false
 
 secrets:
   xray-subscription:
-    file: ${XRAY_SUBSCRIPTION_FILE:-${HOME}/.config/opencode/deep-research/xray-subscription-url}
+    file: ${XRAY_SUBSCRIPTION_FILE:-./.xray-subscription-url}

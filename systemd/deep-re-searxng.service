@@ -1,0 +1,19 @@
+[Unit]
+Description=Deep Re SearXNG MCP on-demand proxy (socket-activated)
+Requires=deep-re-searxng.socket
+After=deep-re-searxng.socket
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Repos/FivePebblesGPT/deep-re-searxng
+Environment=COMPOSE_PROJECT_NAME=deep-re-searxng
+Environment=COMPOSE_FILE=compose.yaml
+Environment=XRAY_PROXY_USER=%U:%G
+ExecStartPre=/usr/bin/docker compose up -d --wait --wait-timeout 90
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=15min 127.0.0.1:3010
+ExecStopPost=/usr/bin/docker compose stop
+TimeoutStartSec=120
+TimeoutStopSec=90
+
+[Install]
+Also=deep-re-searxng.socket

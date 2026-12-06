@@ -19,6 +19,7 @@ node_modules
 # Private SearXNG settings
 /searxng/settings.yml
 /searxng/settings.yaml
+/.xray-subscription-url
 
 # Logs
 npm-debug.log*
