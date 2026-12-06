@@ -48,9 +48,8 @@ The worker reuses Chromium with a fresh context per search. It returns `200` wit
 ## Compose integration
 
 1. Copy the engine entry from [`searxng/settings.fragment.yml`](searxng/settings.fragment.yml) into the existing SearXNG `engines:` list. Enable `json` in `search.formats` for MCP. Keep SearXNG's `outgoing.max_request_timeout` at least `8.0` seconds and the MCP HTTP timeout above that. The browser defaults to 6.5 seconds.
-2. With this checkout beside `deep-re-searxng`, build and run with both Compose files:
+2. With this checkout beside `deep-re-searxng`, build and run with both Compose files. The stack mounts `deep-re-searxng/searxng/settings.yml` by default:
    ```sh
-   export SEARXNG_SETTINGS_DIR="$HOME/.config/opencode/deep-research/searxng"
    docker compose -p deep-re-searxng \
      -f ../deep-re-searxng/compose.yaml -f compose.ieee.yaml up -d --build --wait
    ```
