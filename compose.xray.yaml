@@ -28,6 +28,7 @@ services:
     environment:
       - XRAY_NODE_REGEX
       - XRAY_PROBE_URL
+      - XRAY_DIRECT_DOMAINS
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 12334), 2).close()"]
       interval: 3s

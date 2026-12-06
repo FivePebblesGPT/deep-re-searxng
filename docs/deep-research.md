@@ -109,6 +109,19 @@ defaults to `https://www.gstatic.com/generate_204` and can be set with
 `XRAY_PROBE_URL`. If every matching tunnel is down, requests fail without a
 direct fallback.
 
+Domains in `XRAY_DIRECT_DOMAINS` bypass the tunnels through a `freedom`
+outbound. The default list holds the engines measured to work from the host
+network (DuckDuckGo, Wikipedia, Crossref, OpenAlex, PubMed, DOAJ, Stack
+Overflow, arXiv, Bing, Google); set the variable to a comma-separated list to
+replace it, or to an empty string to route everything through the tunnels.
+IEEE Xplore intentionally stays on the tunnels.
+
+DuckDuckGo serves its anomaly challenge to SearXNG's default firefox
+impersonation on every route; the bundled example settings set
+`impersonate: chrome` for `duckduckgo web`, which works from the direct route.
+`duckduckgo news` and `duckduckgo images` hardcode the firefox impersonation
+upstream and stay blocked.
+
 ### Recovering a local deployment
 
 If the stack no longer starts after moving or adapting it to another agent host:

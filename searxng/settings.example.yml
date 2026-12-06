@@ -69,6 +69,9 @@ categories_as_tabs:
 engines:
   - name: duckduckgo web
     disabled: false
+    # DDG serves its anomaly challenge to the firefox impersonation default on
+    # every route we tested; chrome works from the direct Xray route.
+    impersonate: chrome
   - name: duckduckgo news
     disabled: false
   - name: duckduckgo images

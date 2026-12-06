@@ -95,11 +95,65 @@ def subscription_outbounds(data: bytes, match_name: re.Pattern[str]) -> list[dic
     return outbounds
 
 
-def proxy_config(outbounds: list[dict[str, Any]], probe_url: str) -> dict[str, Any]:
+DEFAULT_DIRECT_DOMAINS = [
+    # Measured working from the host network without a tunnel. DDG challenges
+    # the Hysteria2 egress IPs; the rest keep tunnel bandwidth free for the
+    # engines that need it. ieeexplore.ieee.org stays on the tunnels: IEEE's
+    # rate limiting accepts the current tunnel egress but rejected the direct
+    # one. semanticscholar (HTTP 403 direct) and dblp (challenged on both
+    # routes) also stay on the tunnels.
+    "duckduckgo.com",
+    "wikipedia.org",
+    "wikidata.org",
+    "api.crossref.org",
+    "api.openalex.org",
+    "ncbi.nlm.nih.gov",
+    "doaj.org",
+    "api.stackexchange.com",
+    "stackoverflow.com",
+    "arxiv.org",
+    "bing.com",
+    "google.com",
+]
+"""Domain suffixes routed through the direct (freedom) outbound."""
+
+_DOMAIN_PATTERN = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+
+
+def parse_direct_domains(raw: str | None) -> list[str]:
+    """Turn XRAY_DIRECT_DOMAINS into a validated domain list (None = defaults)."""
+    if raw is None:
+        return list(DEFAULT_DIRECT_DOMAINS)
+    domains = [domain.strip().lower() for domain in raw.split(",") if domain.strip()]
+    for domain in domains:
+        if not _DOMAIN_PATTERN.fullmatch(domain):
+            raise ValueError(f"Not a domain name: {domain!r}")
+    return domains
+
+
+def proxy_config(
+    outbounds: list[dict[str, Any]],
+    probe_url: str,
+    direct_domains: list[str] | None = None,
+) -> dict[str, Any]:
+    rules = []
+    if direct_domains:
+        # First match wins: known direct-friendly engines bypass the tunnels.
+        rules.append({
+            "type": "field",
+            "inboundTag": ["http-proxy"],
+            "domain": [f"domain:{domain}" for domain in direct_domains],
+            "outboundTag": "direct",
+        })
+    rules.append({"type": "field", "inboundTag": ["http-proxy"], "balancerTag": "fastest-hy2"})
     return {
         "log": {"loglevel": "warning", "access": "none"},
         "inbounds": [{"tag": "http-proxy", "listen": "0.0.0.0", "port": PORT, "protocol": "http"}],
-        "outbounds": [{"tag": "unavailable", "protocol": "blackhole"}, *outbounds],
+        "outbounds": [
+            {"tag": "unavailable", "protocol": "blackhole"},
+            {"tag": "direct", "protocol": "freedom"},
+            *outbounds,
+        ],
         "observatory": {
             "subjectSelector": ["hy2-"],
             "probeUrl": probe_url,
@@ -107,7 +161,7 @@ def proxy_config(outbounds: list[dict[str, Any]], probe_url: str) -> dict[str, A
             "enableConcurrency": True,
         },
         "routing": {
-            "rules": [{"type": "field", "inboundTag": ["http-proxy"], "balancerTag": "fastest-hy2"}],
+            "rules": rules,
             "balancers": [{
                 "tag": "fastest-hy2",
                 "selector": ["hy2-"],
@@ -129,14 +183,18 @@ def main() -> None:
         url = urlsplit(probe_url)
         if url.scheme != "https" or not url.hostname or url.username is not None:
             raise ValueError("XRAY_PROBE_URL must be an HTTPS URL without credentials")
+        direct_domains = parse_direct_domains(os.getenv("XRAY_DIRECT_DOMAINS"))
         data = fetch_subscription(SUBSCRIPTION_FILE.read_text().strip())
         outbounds = subscription_outbounds(data, match_name)
         os.umask(0o077)
-        CONFIG_FILE.write_text(json.dumps(proxy_config(outbounds, probe_url)))
+        CONFIG_FILE.write_text(json.dumps(proxy_config(outbounds, probe_url, direct_domains)))
     except (OSError, UnicodeError, ValueError) as exc:
         sys.exit(f"Xray bootstrap: {exc}")
 
-    print(f"Xray loaded {len(outbounds)} matching Hysteria2 profiles; selecting by lowest HTTP probe latency", flush=True)
+    if direct_domains:
+        print(f"Xray loaded {len(outbounds)} matching Hysteria2 profiles and {len(direct_domains)} direct-routed domains", flush=True)
+    else:
+        print(f"Xray loaded {len(outbounds)} matching Hysteria2 profiles; selecting by lowest HTTP probe latency", flush=True)
     os.execvp("xray", ["xray", "run", "-config", str(CONFIG_FILE)])
 
 
