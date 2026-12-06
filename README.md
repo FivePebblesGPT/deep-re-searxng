@@ -10,28 +10,21 @@ for local Node development. See [NOTICE.md](NOTICE.md) for source revisions.
 ```bash
 git clone https://github.com/FivePebblesGPT/deep-re-searxng.git
 cd deep-re-searxng
-test -e searxng/settings.yml || (umask 077; cp searxng/settings.example.yml searxng/settings.yml)
 ```
 
-In the ignored `searxng/settings.yml`, replace `server.secret_key` with the
-output of `openssl rand -hex 32`. To use GitHub Code Search, fill in
-`ghc_auth.token` and set `inactive: false` for `github code`. To use the optional
-IEEE2SearXNG Compose overlay, set `inactive: false` for `ieee xplore`.
+Follow the [installation guide](docs/install.md) — it covers the two private
+files (SearXNG settings with your secret key, and the Hysteria2 subscription
+URL), building and starting the containers, connecting an MCP client
+(`http://127.0.0.1:3000/mcp`, or `:3010` for an always-on stack), and the
+socket-activated on-demand mode that stops the stack when idle.
 
-```bash
-docker compose -f compose.yaml up -d --build --wait
-curl --fail http://127.0.0.1:3010/health
-```
+The guide also covers the optional IEEE Xplore adapter: a Playwright worker
+in [`IEEE2SearXNG/`](IEEE2SearXNG) that searches Xplore's public results page
+with headed Chromium through the Xray tunnels and feeds the `ieee xplore`
+engine (`!ieeex`) with native-precision results.
 
-Follow [Deep research setup](docs/deep-research.md) for the six skills, agent
-configuration, Python validation and workflow. [`compose.yaml`](compose.yaml)
-starts SearXNG, Valkey, the subscription-backed Xray proxy and this fork's MCP
-HTTP service. Use `http://127.0.0.1:3010/mcp` to connect directly, or
-`http://127.0.0.1:3000/mcp` when using the on-demand proxy. Set
-`SEARXNG_SETTINGS_DIR` to the absolute path to your private SearXNG settings
-directory, if you have one. Outbound engine traffic goes through the Xray
-proxy; see [proxy setup](docs/deep-research.md#route-searxng-through-the-xray-proxy)
-for the required private files.
+For the six research skills, agent configuration, Python validation and the
+research workflow, see [Deep research setup](docs/deep-research.md).
 
 The server reference below is retained from upstream. Its NPX/Docker recipes
 install the upstream server distribution, not this fork's source-only research
