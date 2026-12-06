@@ -10,6 +10,15 @@ for local Node development. See [NOTICE.md](NOTICE.md) for source revisions.
 ```bash
 git clone https://github.com/FivePebblesGPT/deep-re-searxng.git
 cd deep-re-searxng
+test -e searxng/settings.yml || (umask 077; cp searxng/settings.example.yml searxng/settings.yml)
+```
+
+In the ignored `searxng/settings.yml`, replace `server.secret_key` with the
+output of `openssl rand -hex 32`. To use GitHub Code Search, fill in
+`ghc_auth.token` and set `inactive: false` for `github code`. To use the optional
+IEEE2SearXNG Compose overlay, set `inactive: false` for `ieee xplore`.
+
+```bash
 docker compose -f compose.yaml up -d --build --wait
 curl --fail http://127.0.0.1:3010/health
 ```

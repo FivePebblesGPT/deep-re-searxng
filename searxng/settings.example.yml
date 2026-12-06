@@ -1,0 +1,197 @@
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo web
+      - duckduckgo news
+      - duckduckgo images
+      - duckduckgo
+      - google
+      - brave
+      - huggingface
+      - github
+      - github code
+      - arch linux wiki
+      - stackoverflow
+      - wikipedia
+      - wikidata
+      - annas archive
+      - arxiv
+      - crossref
+      - google scholar
+      - openalex
+      - pubmed
+      - semantic scholar
+      - z-library
+      - dblp
+      - doaj
+      - acm crossref
+      - ieee crossref
+
+search:
+  autocomplete: duckduckgo
+  formats: [html, json]
+  default_lang: en-US
+  safe_search: 1
+
+server:
+  # Generate your own key with `openssl rand -hex 32`.
+  secret_key: "replace-with-a-random-secret"
+  bind_address: "0.0.0.0"
+  port: 8080
+  limiter: false
+  image_proxy: false
+
+valkey:
+  url: valkey://valkey:6379/0
+
+outgoing:
+  request_timeout: 6.0
+  max_request_timeout: 8.0
+  proxies:
+    all://:
+      - http://throne-relay:12334
+
+categories_as_tabs:
+  general:
+  images:
+  videos:
+  news:
+  map:
+  music:
+  it:
+  science:
+  academic:
+  publishers:
+  metadata:
+  files:
+  social media:
+
+engines:
+  - name: duckduckgo web
+    disabled: false
+  - name: duckduckgo news
+    disabled: false
+  - name: duckduckgo images
+    disabled: false
+  - name: duckduckgo
+    disabled: true
+  # Available for explicit engine selection without contributing to category searches.
+  - name: google
+    disabled: true
+  - name: brave
+    disabled: true
+  - name: huggingface
+    disabled: true
+  - name: github
+    disabled: true
+  - name: github code
+    # Set inactive to false after supplying a GitHub personal access token.
+    inactive: true
+    disabled: true
+    ghc_auth:
+      type: personal_access_token
+      token: "replace-with-your-github-personal-access-token"
+  - name: arch linux wiki
+    disabled: true
+  - name: stackoverflow
+    disabled: false
+  - name: wikipedia
+    disabled: false
+  - name: wikidata
+    disabled: false
+# Academic
+  - name: annas archive
+    categories: [science, scientific publications]
+    disabled: false
+  - name: arxiv
+    categories: [science, scientific publications]
+    disabled: true
+  - name: crossref
+    categories: [science, metadata, scientific publications]
+    disabled: false
+  - name: ieee xplore
+    engine: ieee_xplore
+    shortcut: ieeex
+    categories: [science, scientific publications]
+    # Set inactive to false when using the IEEE2SearXNG Compose overlay.
+    inactive: true
+    disabled: true
+  - name: google scholar
+    engine: google_scholar
+    categories: [science, scientific publications]
+    shortcut: gos
+    disabled: true
+  - name: openalex
+    engine: openalex
+    shortcut: oa
+    categories: [science, academic, metadata, scientific publications]
+    timeout: 5.0
+    disabled: false
+  - name: pubmed
+    categories: [science, academic, scientific publications]
+    disabled: false
+  - name: semantic scholar
+    engine: semantic_scholar
+    categories: [science, academic, scientific publications]
+    shortcut: se
+    disabled: false
+  - name: z-library
+    categories: [science, scientific publications]
+    inactive: false
+    disabled: false
+
+  # DBLP integration
+  - name: dblp
+    engine: json_engine
+    shortcut: dblp
+    categories: [science, academic, metadata, scientific publications]
+    search_url: "https://dblp.org/search/publ/api?q={query}&format=json&h=20&f={pageno}"
+    results_query: result/hits/hit
+    title_query: info/title
+    url_query: info/url
+    content_query: info/venue
+    title_html_to_text: true
+    paging: true
+    page_size: 20
+    first_page_num: 0
+    timeout: 10.0
+    disabled: false
+    about:
+      website: https://dblp.org/
+      wikidata_id: Q1224715
+      official_api_documentation: https://dblp.org/faq/13501473.html
+      use_official_api: true
+      require_api_key: false
+      results: JSON
+
+  # DOAJ integration
+  - name: doaj
+    engine: json_engine
+    shortcut: doaj
+    categories: [science, academic, scientific publications]
+    search_url: "https://doaj.org/api/v4/search/articles/{query}?page={pageno}&pageSize=20"
+    results_query: results
+    title_query: bibjson/title
+    url_query: bibjson/link/0/url
+    content_query: bibjson/abstract
+    paging: true
+    timeout: 10.0
+    disabled: false
+
+  # ACM through Crossref
+  - name: acm crossref
+    engine: crossref
+    shortcut: acm
+    categories: [science, academic, publishers, scientific publications]
+    search_url: "https://api.crossref.org/members/320/works"
+    timeout: 10.0
+    disabled: false
+
+  # IEEE through Crossref
+  - name: ieee crossref
+    engine: crossref
+    shortcut: ieee
+    categories: [science, academic, publishers, scientific publications]
+    search_url: "https://api.crossref.org/members/263/works"
+    timeout: 10.0
+    disabled: false
