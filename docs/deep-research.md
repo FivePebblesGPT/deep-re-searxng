@@ -61,8 +61,12 @@ Codex loads the repo-scoped `.codex/config.toml` and
 live under `.agents/skills/`; `searxng_researcher` returns findings without writing
 files. The parent owns outline/result/report writes and validation.
 
-Other agent hosts must register the HTTP MCP endpoint and adapt the agent and
-skill discovery paths. Preserve the parent/worker boundary and resolve
+OpenCode users install the same pieces globally from the checkout: the skill
+symlinks, the vendored agent definition under `opencode/agents/` and the
+workflow adapter under `opencode/instructions/` — see the
+[installation guide](install.md#opencode-research-tooling-optional). Other agent
+hosts must register the HTTP MCP endpoint and adapt the agent and skill
+discovery paths. Preserve the parent/worker boundary and resolve
 `scripts/research/validate_json.py` relative to this repository, not an unrelated
 research workspace. The server tools remain:
 

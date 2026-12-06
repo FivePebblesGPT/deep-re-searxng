@@ -119,6 +119,32 @@ The server provides four tools: `searxng_web_search`,
 The research-skills workflow around them is described in
 [Deep research setup](deep-research.md).
 
+### OpenCode research tooling (optional)
+
+The six research skills already live in the checkout under
+`.agents/skills/`, and the bundled OpenCode definitions for the read-only
+researcher agent and the workflow adapter live under `opencode/`. To make
+all of them available globally:
+
+```bash
+mkdir -p ~/.agents/skills ~/.config/opencode/agents ~/.config/opencode/instructions
+for skill in .agents/skills/*; do
+  ln -sfn "$PWD/$skill" ~/.agents/skills/"$(basename "$skill")"
+done
+ln -sfn "$PWD/opencode/agents/searxng_researcher.md" ~/.config/opencode/agents/
+ln -sfn "$PWD/opencode/instructions/deep-research.md" ~/.config/opencode/instructions/
+```
+
+OpenCode watches config, agent and skill files and reloads them on save;
+run `/reload` in the TUI to force it. Verify with `opencode mcp list`
+(server connected) and `opencode debug agents` (the `searxng_researcher`
+agent is registered).
+
+The vendored files assume the checkout at
+`~/Repos/FivePebblesGPT/deep-re-searxng` (the researcher agent allows reads
+of that directory through an `external_directory` permission). If you
+cloned elsewhere, adjust the paths inside both files.
+
 ## 6. On-demand activation (recommended)
 
 The socket-activated service starts the stack on the first connection and
