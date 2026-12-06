@@ -18,6 +18,8 @@ services:
       timeout: 2s
       retries: 5
 
+  # The Xray overlay disables this relay; the entry only matters when both
+  # overlays are not combined.
   throne-relay:
     networks: [default, ieee-xplore]
 
@@ -31,6 +33,7 @@ services:
     security_opt: [no-new-privileges:true]
     environment:
       HOST: 0.0.0.0
+      # The Xray overlay redefines this proxy for its own network.
       IEEE_XPLORE_PROXY: ${IEEE_XPLORE_PROXY:-http://throne-relay:12334}
     networks: [ieee-xplore]
     tmpfs:
@@ -44,4 +47,6 @@ services:
 
 networks:
   ieee-xplore:
-    internal: true
+    # Not internal: the worker's Chromium must reach external DNS and the
+    # Hysteria2 tunnels directly (leastPing probes and QUIC handshakes).
+    internal: false

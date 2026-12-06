@@ -54,6 +54,6 @@ The worker reuses Chromium with a fresh context per search. It returns `200` wit
      -f ../deep-re-searxng/compose.yaml -f compose.ieee.yaml up -d --build --wait
    ```
    Set `IEEE_XPLORE_DIR` to the absolute path of this checkout if the repositories are not siblings.
-3. If using the existing socket-activated service, install [`systemd/ieee-xplore.conf`](systemd/ieee-xplore.conf) as `~/.config/systemd/user/deep-re-searxng.service.d/ieee-xplore.conf`, adjusting checkout paths if needed. Run `systemctl --user daemon-reload` and stop `deep-re-searxng.service` once so the next socket request uses the new configuration.
+3. If using the [socket-activated service in Deep Re SearXNG](../deep-re-searxng/docs/deep-research.md#socket-activation), link [`systemd/ieee-xplore.conf`](systemd/ieee-xplore.conf) as `~/.config/systemd/user/deep-re-searxng.service.d/ieee-xplore.conf`. Run `systemctl --user daemon-reload` and stop `deep-re-searxng.service` once so the next socket request uses the overlay.
 
 SearXNG contacts the worker directly over the private Compose network. Chromium runs in headed mode on a virtual display and uses `http://throne-relay:12334` as its upstream proxy by default. The worker port is not published. The browser runs as a non-root user in a read-only container with capabilities dropped and with writable temporary storage.
