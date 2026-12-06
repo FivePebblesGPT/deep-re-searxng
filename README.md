@@ -34,7 +34,7 @@ npx playwright install chromium
 npm start
 ```
 
-Set `IEEE_CHROMIUM_PATH=/usr/bin/chromium` to use an installed Chromium, or leave it unset to use Playwright's matching version. The worker listens on loopback by default. `IEEE_XPLORE_PROXY` optionally selects an upstream HTTP proxy.
+Set `IEEE_CHROMIUM_PATH=/usr/bin/chromium` to use an installed Chromium, or leave it unset to use Playwright's matching version. The worker listens on loopback by default. `IEEE_XPLORE_PROXY` optionally selects an upstream HTTP proxy. To match the container's browser mode on Linux, run `IEEE_XPLORE_HEADLESS=false xvfb-run -a npm start`.
 
 ```sh
 curl -sSG http://127.0.0.1:8081/search \
@@ -56,4 +56,4 @@ The worker reuses Chromium with a fresh context per search. It returns `200` wit
    Set `IEEE_XPLORE_DIR` to the absolute path of this checkout if the repositories are not siblings.
 3. If using the existing socket-activated service, install [`systemd/ieee-xplore.conf`](systemd/ieee-xplore.conf) as `~/.config/systemd/user/deep-re-searxng.service.d/ieee-xplore.conf`, adjusting checkout paths if needed. Run `systemctl --user daemon-reload` and stop `deep-re-searxng.service` once so the next socket request uses the new configuration.
 
-SearXNG contacts the worker directly over the private Compose network. Chromium reaches its own upstream HTTP proxy, `http://throne-relay:12334` by default. The worker port is not published. The browser runs as a non-root user in a read-only container with capabilities dropped and with writable temporary storage.
+SearXNG contacts the worker directly over the private Compose network. Chromium runs in headed mode on a virtual display and uses `http://throne-relay:12334` as its upstream proxy by default. The worker port is not published. The browser runs as a non-root user in a read-only container with capabilities dropped and with writable temporary storage.

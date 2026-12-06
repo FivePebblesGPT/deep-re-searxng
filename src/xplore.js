@@ -50,7 +50,7 @@ function readPage({ origin, searchPath, wait }) {
 
       const card = link.closest(".List-results-items, xpl-results-item, .result-item") ?? link.parentElement;
       const authors = nodes(card, [
-        ".author a, .authors a, xpl-author-list a, a[href*='/author/'], .author:not(:has(a, .author))",
+        ".author a, .authors a, xpl-authors-name-list a, a[href*='/author/'], .author:not(:has(a, .author))",
       ].join(", ")).map((author) => text(author).replace(/[;,]$/, "").trim()).filter(Boolean);
       const venue = firstText(card, [
         ".publisher-info-container a, .publication-title a, a.publication-title, .publication-title",
@@ -65,7 +65,7 @@ function readPage({ origin, searchPath, wait }) {
       const doiUrl = doiLink ? new URL(doiLink.href).pathname.slice(1) : "";
       const doi = /^10\.\d{4,9}\/\S+$/i.test(doiUrl) ? doiUrl
         : text(card).match(/\bDOI\s*:\s*(10\.\d{4,9}\/[^\s,;]+)/i)?.[1];
-      const snippet = firstText(card, ".description, .abstract-text, .result-abstract, xpl-result-abstract p");
+      const snippet = firstText(card, ".twist-container > span, .abstract-text, .result-abstract, xpl-result-abstract p");
       results.set(id, {
         url: `https://ieeexplore.ieee.org/document/${id}`,
         title,
@@ -78,8 +78,8 @@ function readPage({ origin, searchPath, wait }) {
     }
 
     if (results.size) return { state: "results", results: [...results.values()] };
-    const empty = /^(?:no (?:search )?results(?: (?:were )?found)?|0 results|your search (?:returned|yielded) no results)(?:[.!]| for\b|$)/i;
-    const messages = nodes(root, "h1, h2, h3, h4, p, [role=status], [class*='no-result' i]");
+    const empty = /^(?:no (?:search )?results(?: (?:were )?found)?|0 results|your search (?:returned|yielded) no results|we were unable to find results)(?:[.!]| for\b|$)/i;
+    const messages = nodes(root, "h1, h1.Dashboard-header > span, h2, h3, h4, p, [role=status], [class*='no-result' i]");
     if (!titles.length && messages.some((el) => empty.test(text(el)))) {
       return { state: "results", results: [] };
     }
@@ -104,8 +104,8 @@ export class XploreWorker {
   #retryAt = 0;
   #rateLimitDelay = 0;
 
-  constructor({ proxy, executablePath, timeout = 6500, concurrency = 2, origin = XPLORE } = {}) {
-    this.launchOptions = { executablePath, proxy: proxy ? { server: proxy } : undefined, timeout: 5000 };
+  constructor({ proxy, executablePath, headless = true, timeout = 6500, concurrency = 2, origin = XPLORE } = {}) {
+    this.launchOptions = { executablePath, headless, proxy: proxy ? { server: proxy } : undefined, timeout: 5000 };
     this.timeout = timeout;
     this.concurrency = concurrency;
     this.origin = origin;

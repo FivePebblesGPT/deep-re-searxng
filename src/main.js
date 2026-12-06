@@ -14,6 +14,7 @@ const port = positiveInteger("PORT", 8081, 65535);
 const worker = new XploreWorker({
   proxy: process.env.IEEE_XPLORE_PROXY,
   executablePath: process.env.IEEE_CHROMIUM_PATH,
+  headless: process.env.IEEE_XPLORE_HEADLESS !== "false",
   concurrency: positiveInteger("IEEE_XPLORE_CONCURRENCY", 2, 8),
   timeout: positiveInteger("IEEE_XPLORE_TIMEOUT_MS", 6500, 120000),
 });

@@ -40,6 +40,7 @@ test("private worker separates ordered IEEE results, empty searches and failures
     snippet: "A & B.",
   });
   assert.equal(results[1].year, null);
+  assert.equal(results[1].snippet, "");
   assert.deepEqual(fixture.requests.at(-1), { query, page: null, newSearch: "true" });
 
   const second = await search(query, "2");

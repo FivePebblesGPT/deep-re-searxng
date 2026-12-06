@@ -41,7 +41,10 @@ export async function startFixture() {
         response.end("<xpl-search-results><h2>Search Results</h2><a href='/document/333'>Unrecognized card</a></xpl-search-results>");
         return;
       case "empty":
-        response.end("<xpl-search-results><p>No results found.</p></xpl-search-results>");
+        response.end(`<xpl-search-results>
+          <h1 class="Dashboard-header"><span>No results found</span><span>for <strong>empty</strong></span></h1>
+          <p class="List-results-none--lg">We were unable to find results for <strong>empty</strong></p>
+        </xpl-search-results>`);
         return;
     }
 
@@ -52,13 +55,18 @@ export async function startFixture() {
       <xpl-results-item class="List-results-items">
         <h3 class="text-md-md-lh"><a href="/abstract/document/203?arnumber=203">An <em>IEEE</em> paper</a></h3>
         <div class="authors"><a href="/author/42">Ada Example;</a> <a href="/author/14">Grace Example</a></div>
-        <div class="publisher-info-container"><a href="/xpl/tocresult.jsp?isnumber=1">IEEE Example Journal</a> | Year: 2024</div>
-        <p class="description">A &amp; B.</p>
+        <div class="description">
+          <a href="/xpl/RecentIssue.jsp?punumber=1">IEEE Example Journal</a>
+          <div class="publisher-info-container">Year: 2024 | Publisher: IEEE</div>
+        </div>
+        <div class="twist-container"><span>A &amp; B.</span><a href="/document/203/">Show More</a></div>
         <a href="https://doi.org/10.1109/EXAMPLE.123">DOI</a>
         <span hidden class="publication-year">1900</span>
       </xpl-results-item>
       <xpl-results-item class="List-results-items">
         <h3><a href="/document/190">Another IEEE paper</a></h3>
+        <div class="description">Publisher: IEEE</div>
+        <div class="twist-container" hidden><span>Collapsed abstract</span></div>
       </xpl-results-item>
       <xpl-results-item><h3><a href="/document/203">Duplicate link</a></h3></xpl-results-item>
       <xpl-results-item><h3><a href="https://example.test/document/303">External link</a></h3></xpl-results-item>
