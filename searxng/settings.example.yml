@@ -25,7 +25,6 @@ use_default_settings:
       - dblp
       - doaj
       - acm crossref
-      - ieee crossref
 
 search:
   autocomplete: duckduckgo
@@ -114,7 +113,7 @@ engines:
     disabled: false
   - name: ieee xplore
     engine: ieee_xplore
-    shortcut: ieeex
+    shortcut: ieee
     categories: [science, scientific publications]
     # Set inactive to false when using the IEEE2SearXNG Compose overlay.
     inactive: true
@@ -187,14 +186,5 @@ engines:
     shortcut: acm
     categories: [science, academic, publishers, scientific publications]
     search_url: "https://api.crossref.org/members/320/works"
-    timeout: 10.0
-    disabled: false
-
-  # IEEE through Crossref
-  - name: ieee crossref
-    engine: crossref
-    shortcut: ieee
-    categories: [science, academic, publishers, scientific publications]
-    search_url: "https://api.crossref.org/members/263/works"
     timeout: 10.0
     disabled: false

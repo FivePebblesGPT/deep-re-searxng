@@ -185,7 +185,7 @@ stopping the socket.
 
 IEEE's own search has far better precision than its metadata mirrors, but no
 public API. The bundled adapter, in `IEEE2SearXNG/`, adds a `ieee xplore`
-engine (`!ieeex`) backed by a dedicated headed-Chromium worker that reads
+engine (`!ieee`) backed by a dedicated headed-Chromium worker that reads
 Xplore's public results page through the Xray tunnels. See
 [IEEE2SearXNG/README.md](../IEEE2SearXNG/README.md) for how it works and its
 limits.
@@ -215,7 +215,7 @@ To enable it:
 Try it:
 
 ```bash
-curl -fsS 'http://127.0.0.1:8080/search?q=%21ieeex+%22phase+locked+loop%22+AND+jitter&format=json' \
+curl -fsS 'http://127.0.0.1:8080/search?q=%21ieee+%22phase+locked+loop%22+AND+jitter&format=json' \
   | jq '.results[0] | {title, journal, pubdate, authors}'
 ```
 

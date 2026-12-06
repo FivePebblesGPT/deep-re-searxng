@@ -1,6 +1,6 @@
 engines:
   - name: ieee xplore
     engine: ieee_xplore
-    shortcut: ieeex
+    shortcut: ieee
     categories: [science, scientific publications]
     disabled: true

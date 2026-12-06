@@ -4,7 +4,7 @@ This adapter searches IEEE Xplore's public results page with a dedicated Playwri
 
 ## Search
 
-- **SearXNG UI:** prepend `!ieeex` to a query, e.g. `!ieeex "phase locked loop" AND jitter`.
+- **SearXNG UI:** prepend `!ieee` to a query, e.g. `!ieee "phase locked loop" AND jitter`.
 - **SearXNG JSON:**
   ```sh
   curl -fsSG http://127.0.0.1:8080/search \

@@ -21,7 +21,7 @@ socket-activated on-demand mode that stops the stack when idle.
 The guide also covers the optional IEEE Xplore adapter: a Playwright worker
 in [`IEEE2SearXNG/`](IEEE2SearXNG) that searches Xplore's public results page
 with headed Chromium through the Xray tunnels and feeds the `ieee xplore`
-engine (`!ieeex`) with native-precision results.
+engine (`!ieee`) with native-precision results.
 
 For the six research skills, agent configuration, Python validation and the
 research workflow, see [Deep research setup](docs/deep-research.md).
