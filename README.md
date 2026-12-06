@@ -48,12 +48,12 @@ The worker reuses Chromium with a fresh context per search. It returns `200` wit
 ## Compose integration
 
 1. Copy the engine entry from [`searxng/settings.fragment.yml`](searxng/settings.fragment.yml) into the existing SearXNG `engines:` list. Enable `json` in `search.formats` for MCP. Keep SearXNG's `outgoing.max_request_timeout` at least `8.0` seconds and the MCP HTTP timeout above that. The browser defaults to 6.5 seconds.
-2. With this checkout beside `deep-re-searxng`, build and run with both Compose files. The stack mounts `deep-re-searxng/searxng/settings.yml` by default:
+2. With this checkout nested at `deep-re-searxng/IEEE2SearXNG`, build and run from the `deep-re-searxng` root. The stack mounts `deep-re-searxng/searxng/settings.yml` by default:
    ```sh
-   docker compose -p deep-re-searxng \
-     -f ../deep-re-searxng/compose.yaml -f compose.ieee.yaml up -d --build --wait
+   cd .. && docker compose -p deep-re-searxng \
+     -f compose.yaml -f IEEE2SearXNG/compose.ieee.yaml up -d --build --wait
    ```
-   Set `IEEE_XPLORE_DIR` to the absolute path of this checkout if the repositories are not siblings.
-3. If using the [socket-activated service in Deep Re SearXNG](../deep-re-searxng/docs/deep-research.md#socket-activation), link [`systemd/ieee-xplore.conf`](systemd/ieee-xplore.conf) as `~/.config/systemd/user/deep-re-searxng.service.d/ieee-xplore.conf`. Run `systemctl --user daemon-reload` and stop `deep-re-searxng.service` once so the next socket request uses the overlay.
+   Set `IEEE_XPLORE_DIR` to an absolute path if the adapter lives elsewhere.
+3. If using the [socket-activated service in Deep Re SearXNG](../docs/deep-research.md#socket-activation), link [`systemd/ieee-xplore.conf`](systemd/ieee-xplore.conf) as `~/.config/systemd/user/deep-re-searxng.service.d/ieee-xplore.conf`. Run `systemctl --user daemon-reload` and stop `deep-re-searxng.service` once so the next socket request uses the overlay.
 
-SearXNG contacts the worker directly over the private Compose network. Chromium runs in headed mode on a virtual display and uses `http://throne-relay:12334` as its upstream proxy by default. The worker port is not published. The browser runs as a non-root user in a read-only container with capabilities dropped and with writable temporary storage.
+SearXNG contacts the worker directly over the private Compose network. Chromium runs in headed mode on a virtual display and uses the stack's `http://xray-proxy:12334` as its upstream proxy by default. The worker port is not published. The browser runs as a non-root user in a read-only container with capabilities dropped and with writable temporary storage.
