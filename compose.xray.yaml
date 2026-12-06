@@ -1,0 +1,43 @@
+services:
+  throne-host:
+    scale: 0
+
+  throne-relay:
+    scale: 0
+
+  searxng:
+    depends_on: !override
+      valkey:
+        condition: service_started
+      xray-proxy:
+        condition: service_healthy
+
+  xray-proxy:
+    build:
+      context: ./xray-proxy
+    restart: "no"
+    user: "${XRAY_PROXY_USER:-1000:1000}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    networks: [default, ieee-xplore]
+    tmpfs:
+      - /tmp:size=8m,mode=1777
+    secrets:
+      - xray-subscription
+    environment:
+      - XRAY_NODE_REGEX
+      - XRAY_PROBE_URL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 12334), 2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 8
+
+networks:
+  ieee-xplore:
+    internal: true
+
+secrets:
+  xray-subscription:
+    file: ${XRAY_SUBSCRIPTION_FILE:-${HOME}/.config/opencode/deep-research/xray-subscription-url}

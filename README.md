@@ -30,7 +30,8 @@ starts SearXNG, Valkey and this fork's MCP HTTP service. Use
 `http://127.0.0.1:3000/mcp` when using the on-demand proxy. Set
 `SEARXNG_SETTINGS_DIR` to the absolute path to your private SearXNG settings
 directory, if you have one. SearXNG uses the host's Throne proxy by default;
-see [proxy setup and direct mode](docs/deep-research.md#route-searxng-through-throne).
+see [proxy setup and direct mode](docs/deep-research.md#route-searxng-through-throne)
+or [replace the relay with a subscription-backed Xray proxy](docs/deep-research.md#replace-the-throne-relay-with-xray).
 
 The server reference below is retained from upstream. Its NPX/Docker recipes
 install the upstream server distribution, not this fork's source-only research

@@ -60,6 +60,34 @@ THRONE_RELAY_REPLICAS=0 docker compose -f compose.yaml up -d --build --wait
 For socket activation in direct mode, set `THRONE_RELAY_REPLICAS=0` in the
 systemd service as well, so future activations leave the relay off.
 
+### Replace the Throne relay with Xray
+
+Save the Deep Re SearXNG subscription URL as the only line of a private file.
+Set `XRAY_SUBSCRIPTION_FILE` to its absolute path; the default is
+`~/.config/opencode/deep-research/xray-subscription-url`. Make the file readable
+by the user in `XRAY_PROXY_USER` (default `1000:1000`). The URL is mounted as a
+secret, and Xray's generated configuration lives in temporary container storage.
+
+In your private SearXNG settings, replace `http://throne-relay:12334` with
+`http://xray-proxy:12334` under `outgoing.proxies`. Then launch:
+
+```bash
+docker compose -f compose.yaml -f compose.xray.yaml up -d --build --wait
+```
+
+For IEEE2SearXNG, use `-f compose.yaml -f compose.xray.yaml -f ../IEEE2SearXNG/compose.ieee.yaml`
+and set `IEEE_XPLORE_PROXY=http://xray-proxy:12334`. Apply the same file list
+and environment to both the start and stop commands if using socket activation.
+
+The Xray overlay disables the two Throne relay containers. The proxy accepts
+HTTPS subscriptions that return plain-text or base64-encoded Hysteria2 share
+links using verified TLS. At startup it filters decoded node names by
+`XRAY_NODE_REGEX` (default `.*-hy2$`), then Xray's `leastPing` balancer selects
+the healthy tunnel with the lowest measured HTTPS probe latency. The probe URL
+defaults to `https://www.gstatic.com/generate_204` and can be set with
+`XRAY_PROBE_URL`. If every matching tunnel is down, requests fail without a
+direct fallback.
+
 ### Recovering a local deployment
 
 If the stack no longer starts after moving or adapting it to another agent host:
