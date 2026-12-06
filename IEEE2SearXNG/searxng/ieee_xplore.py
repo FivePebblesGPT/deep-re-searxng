@@ -25,7 +25,7 @@ about = {
     "results": "HTML",
 }
 
-categories = ["science", "scientific publications"]
+categories = ["science", "academic", "scientific publications"]
 paging = True
 timeout = 8.0
 worker_url = "http://ieee-xplore:8081"

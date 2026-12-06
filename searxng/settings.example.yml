@@ -114,9 +114,8 @@ engines:
   - name: ieee xplore
     engine: ieee_xplore
     shortcut: ieee
-    categories: [science, scientific publications]
-    # Set inactive to false when using the IEEE2SearXNG Compose overlay.
-    inactive: true
+    categories: [science, academic, scientific publications]
+    # Explicit selection only (!ieee); enable to join category searches.
     disabled: true
   - name: google scholar
     engine: google_scholar

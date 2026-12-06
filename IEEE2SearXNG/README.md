@@ -24,7 +24,7 @@ This adapter searches IEEE Xplore's public results page with a dedicated Playwri
   ```
   Full JSON retains Paper fields. Use `pageno` for pagination; the worker handles two searches at once by default, so larger parallel `pages` requests can exceed capacity.
 
-IEEE Xplore is registered under `science` and `scientific publications`. It is available for explicit searches and disabled by default for category-wide searches. Generic SearXNG time-range filters are unsupported; Xplore query syntax is passed through.
+IEEE Xplore is registered under `science`, `academic`, and `scientific publications`. It is available for explicit searches and disabled by default for category-wide searches. Generic SearXNG time-range filters are unsupported; Xplore query syntax is passed through.
 
 ## Run locally
 
@@ -47,13 +47,6 @@ The worker reuses Chromium with a fresh context per search. It returns `200` wit
 
 ## Compose integration
 
-1. Copy the engine entry from [`searxng/settings.fragment.yml`](searxng/settings.fragment.yml) into the existing SearXNG `engines:` list. Enable `json` in `search.formats` for MCP. Keep SearXNG's `outgoing.max_request_timeout` at least `8.0` seconds and the MCP HTTP timeout above that. The browser defaults to 6.5 seconds.
-2. With this checkout nested at `deep-re-searxng/IEEE2SearXNG`, build and run from the `deep-re-searxng` root. The stack mounts `deep-re-searxng/searxng/settings.yml` by default:
-   ```sh
-   cd .. && docker compose -p deep-re-searxng \
-     -f compose.yaml -f IEEE2SearXNG/compose.ieee.yaml up -d --build --wait
-   ```
-   Set `IEEE_XPLORE_DIR` to an absolute path if the adapter lives elsewhere.
-3. If using the [socket-activated service in Deep Re SearXNG](../docs/install.md#6-on-demand-activation-recommended), link [`systemd/ieee-xplore.conf`](systemd/ieee-xplore.conf) as `~/.config/systemd/user/deep-re-searxng.service.d/ieee-xplore.conf`. Run `systemctl --user daemon-reload` and stop `deep-re-searxng.service` once so the next socket request uses the overlay.
+The [root Compose stack](../compose.yaml) starts the worker and mounts the engine module. Follow the [installation guide](../docs/install.md) for manual or socket-activated startup. The example SearXNG settings include the engine; if you maintain your own settings, copy the entry from [`searxng/settings.fragment.yml`](searxng/settings.fragment.yml) into `engines:`. Enable `json` in `search.formats` for MCP. Keep SearXNG's `outgoing.max_request_timeout` at least `8.0` seconds and the MCP HTTP timeout above that. The browser defaults to 6.5 seconds.
 
 SearXNG contacts the worker directly over the private Compose network. Chromium runs in headed mode on a virtual display and uses the stack's `http://xray-proxy:12334` as its upstream proxy by default. The worker port is not published. The browser runs as a non-root user in a read-only container with capabilities dropped and with writable temporary storage.

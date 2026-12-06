@@ -7,11 +7,27 @@ services:
     volumes:
       - "${SEARXNG_SETTINGS_DIR:-./searxng}:/etc/searxng:rw"
       - searxng-data:/var/cache/searxng
+      - type: bind
+        source: ${IEEE_XPLORE_DIR:-./IEEE2SearXNG}/searxng/ieee_xplore.py
+        target: /usr/local/searxng/searx/engines/ieee_xplore.py
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [default, ieee-xplore]
     depends_on:
       valkey:
         condition: service_started
       xray-proxy:
         condition: service_healthy
+      # The stack still serves non-IEEE searches while the worker is down.
+      ieee-xplore:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
 
   xray-proxy:
     build:
@@ -21,7 +37,7 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     read_only: true
-    networks: [default]
+    networks: [default, ieee-xplore]
     tmpfs:
       - /tmp:size=8m,mode=1777
     secrets:
@@ -35,6 +51,27 @@ services:
       interval: 3s
       timeout: 3s
       retries: 8
+
+  ieee-xplore:
+    build:
+      context: ${IEEE_XPLORE_DIR:-./IEEE2SearXNG}
+    restart: "no"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      HOST: 0.0.0.0
+      IEEE_XPLORE_PROXY: ${IEEE_XPLORE_PROXY:-http://xray-proxy:12334}
+    networks: [ieee-xplore]
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+      - /home/pwuser:size=128m,uid=1001,gid=1001
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/healthz').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   valkey:
     image: docker.io/valkey/valkey:9-alpine
@@ -61,6 +98,10 @@ services:
       - "127.0.0.1:3010:3000"
     depends_on:
       - searxng
+
+networks:
+  ieee-xplore:
+    internal: false
 
 volumes:
   searxng-data:

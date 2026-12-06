@@ -47,8 +47,6 @@ cp searxng/settings.example.yml searxng/settings.yml
 - Replace `server.secret_key` with the output of `openssl rand -hex 32`.
 - To enable GitHub Code Search, put a personal access token in
   `ghc_auth.token` and set `inactive: false` for `github code`.
-- To enable the IEEE Xplore engine (step 7), set `inactive: false` for
-  `ieee xplore`.
 
 The example file already routes every engine through the bundled Xray proxy
 and sets `impersonate: chrome` for `duckduckgo web` (see
@@ -77,9 +75,9 @@ docker compose -p deep-re-searxng -f compose.yaml up -d --build --wait
 docker compose -p deep-re-searxng -f compose.yaml ps
 ```
 
-This starts four containers: `searxng` (UI and JSON API on host port 8080),
-`valkey`, `xray-proxy` (internal) and `deep-re-searxng` (the MCP server,
-published on host port 3010).
+This starts five containers: `searxng` (UI and JSON API on host port 8080),
+`valkey`, `xray-proxy` (internal), `ieee-xplore` (the adapter worker,
+internal) and `deep-re-searxng` (the MCP server, published on host port 3010).
 
 ## 4. Verify
 
@@ -181,36 +179,16 @@ Stop the stack until the next connection with
 `systemctl --user stop deep-re-searxng.service`; stay fully offline by also
 stopping the socket.
 
-## 7. IEEE Xplore adapter (optional)
+## 7. IEEE Xplore adapter
 
-IEEE's own search has far better precision than its metadata mirrors, but no
-public API. The bundled adapter, in `IEEE2SearXNG/`, adds a `ieee xplore`
-engine (`!ieee`) backed by a dedicated headed-Chromium worker that reads
-Xplore's public results page through the Xray tunnels. See
+`compose.yaml` builds the headed-Chromium worker in `IEEE2SearXNG/` and
+mounts its engine module. The example settings register `ieee xplore`
+(`!ieee`) under `science`, `academic`, and `scientific publications`.
+It is available for explicit searches; set `disabled: false` in
+`searxng/settings.yml` to include it in category searches. If you have an
+older settings file with `inactive: true` for this engine, remove that flag. See
 [IEEE2SearXNG/README.md](../IEEE2SearXNG/README.md) for how it works and its
 limits.
-
-To enable it:
-
-1. In `searxng/settings.yml`, set `inactive: false` for `ieee xplore` (leave
-   `disabled: true`; it stays available for explicit selection without
-   joining category searches).
-2. For manual runs:
-
-   ```bash
-   docker compose -p deep-re-searxng \
-     -f compose.yaml -f IEEE2SearXNG/compose.ieee.yaml up -d --build --wait
-   ```
-
-3. For the on-demand service, link the bundled drop-in so activation uses
-   both Compose files:
-
-   ```bash
-   ln -s "$PWD/IEEE2SearXNG/systemd/ieee-xplore.conf" \
-     ~/.config/systemd/user/deep-re-searxng.service.d/ieee-xplore.conf
-   systemctl --user daemon-reload
-   systemctl --user stop deep-re-searxng.service   # reconnect to restart with the overlay
-   ```
 
 Try it:
 
@@ -227,13 +205,17 @@ Results keep IEEE's native ordering and carry structured Paper fields
 
 ```bash
 git pull --ff-only
-docker compose -p deep-re-searxng -f compose.yaml \
-  [-f IEEE2SearXNG/compose.ieee.yaml] up -d --build --wait
+docker compose -p deep-re-searxng -f compose.yaml up -d --build --wait
 ```
 
 For the on-demand service, run `systemctl --user stop deep-re-searxng.service`
 first and let the next connection re-activate the stack. Your private files
 survive updates untouched.
+
+If you previously linked the IEEE-specific systemd drop-in, remove
+`~/.config/systemd/user/deep-re-searxng.service.d/ieee-xplore.conf` and run
+`systemctl --user daemon-reload` before reactivating the service. Start and
+stop the stack with the root `compose.yaml`.
 
 ## Configuration reference
 
