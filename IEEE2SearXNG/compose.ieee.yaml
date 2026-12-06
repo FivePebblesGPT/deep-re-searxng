@@ -1,0 +1,55 @@
+services:
+  searxng:
+    networks: [default, ieee-xplore]
+    volumes:
+      - type: bind
+        # Relative sources resolve against the project directory (the
+        # deep-re-searxng checkout), not this file's location.
+        source: ${IEEE_XPLORE_DIR:-./IEEE2SearXNG}/searxng/ieee_xplore.py
+        target: /usr/local/searxng/searx/engines/ieee_xplore.py
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      ieee-xplore:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
+
+  # The base stack's Xray proxy also serves this worker; give the worker's
+  # network a route to it.
+  xray-proxy:
+    networks: [default, ieee-xplore]
+
+  ieee-xplore:
+    build:
+      # Resolves against the project directory; override with an absolute
+      # IEEE_XPLORE_DIR if the adapter lives elsewhere.
+      context: ${IEEE_XPLORE_DIR:-./IEEE2SearXNG}
+    restart: "no"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      HOST: 0.0.0.0
+      IEEE_XPLORE_PROXY: ${IEEE_XPLORE_PROXY:-http://xray-proxy:12334}
+    networks: [ieee-xplore]
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+      - /home/pwuser:size=128m,uid=1001,gid=1001
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/healthz').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+networks:
+  ieee-xplore:
+    # Not internal: the worker's Chromium must reach external DNS and the
+    # Hysteria2 tunnels directly (leastPing probes and QUIC handshakes).
+    internal: false
