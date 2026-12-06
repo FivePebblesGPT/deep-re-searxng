@@ -38,5 +38,6 @@ coverage/
 /.xray-subscription-url
 /searxng/settings.yml
 /searxng/settings.yaml
+/IEEE2SearXNG/
 !/.env.e2e.example
 !/docs/examples/search-stack/.env.example

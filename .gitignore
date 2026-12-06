@@ -21,6 +21,9 @@ node_modules
 /searxng/settings.yaml
 /.xray-subscription-url
 
+# Nested adapter checkout (own git history, no remote yet)
+/IEEE2SearXNG/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

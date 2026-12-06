@@ -49,7 +49,7 @@ outgoing:
   max_request_timeout: 8.0
   proxies:
     all://:
-      - http://throne-relay:12334
+      - http://xray-proxy:12334
 
 categories_as_tabs:
   general:

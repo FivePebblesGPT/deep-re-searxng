@@ -25,13 +25,13 @@ curl --fail http://127.0.0.1:3010/health
 
 Follow [Deep research setup](docs/deep-research.md) for the six skills, agent
 configuration, Python validation and workflow. [`compose.yaml`](compose.yaml)
-starts SearXNG, Valkey and this fork's MCP HTTP service. Use
-`http://127.0.0.1:3010/mcp` to connect directly, or
+starts SearXNG, Valkey, the subscription-backed Xray proxy and this fork's MCP
+HTTP service. Use `http://127.0.0.1:3010/mcp` to connect directly, or
 `http://127.0.0.1:3000/mcp` when using the on-demand proxy. Set
 `SEARXNG_SETTINGS_DIR` to the absolute path to your private SearXNG settings
-directory, if you have one. SearXNG uses the host's Throne proxy by default;
-see [proxy setup and direct mode](docs/deep-research.md#route-searxng-through-throne)
-or [replace the relay with a subscription-backed Xray proxy](docs/deep-research.md#replace-the-throne-relay-with-xray).
+directory, if you have one. Outbound engine traffic goes through the Xray
+proxy; see [proxy setup](docs/deep-research.md#route-searxng-through-the-xray-proxy)
+for the required private files.
 
 The server reference below is retained from upstream. Its NPX/Docker recipes
 install the upstream server distribution, not this fork's source-only research

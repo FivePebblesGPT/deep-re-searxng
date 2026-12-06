@@ -10,11 +10,17 @@ for the integrated upstream revisions. Node.js 22+ is required for Node developm
 From this repository, start SearXNG, Valkey and the fork's HTTP MCP server:
 
 ```bash
+test -e searxng/settings.yml || (umask 077; cp searxng/settings.example.yml searxng/settings.yml)
+test -e .xray-subscription-url || { umask 077; : > .xray-subscription-url; }
 docker compose -f compose.yaml up -d --build --wait
 docker compose -f compose.yaml ps
 curl --fail http://127.0.0.1:3010/health
 curl --fail 'http://127.0.0.1:8080/search?q=searxng&format=json'
 ```
+
+Fill `searxng/settings.yml` (see below) and put your subscription URL on the
+single line of `.xray-subscription-url` before the first start; the stack
+requires both files.
 
 SearXNG JSON search is enabled in `searxng/settings.yml`. Replace its example
 `server.secret_key` for your deployment. Compose sets the internal
@@ -47,67 +53,27 @@ directory. If the checkout lives elsewhere, override `WorkingDirectory` with
 a service drop-in. Set `COMPOSE_FILE` in a drop-in to select additional Compose
 files for both startup and shutdown.
 
-### Route SearXNG through Throne
+### Route SearXNG through the Xray proxy
 
-On a Linux host, Compose starts a relay for Throne's HTTP proxy on
-`127.0.0.1:12334` by default. Launch Throne before starting the stack. SearXNG
-connects to `throne-relay:12334` on the Compose network. The relay forwards over
-a shared Unix socket to `throne-host`, which connects to Throne on the host.
-Neither relay publishes a host port. MCP keeps talking directly to SearXNG;
-`web_url_read` does not use this relay.
+All outbound engine traffic goes through the bundled `xray-proxy` service: an
+Xray HTTP proxy on `http://xray-proxy:12334` that dials Hysteria2 tunnels from a
+private subscription and picks the fastest healthy node.
 
-The bundled `searxng/settings.yml` already routes through the relay. If you
-mount private settings, add the same `proxies` entry to their `outgoing` section:
+Save the subscription URL as the only line of `.xray-subscription-url` in the
+repository root. This file is excluded from Git and Docker builds. Set
+`XRAY_SUBSCRIPTION_FILE` to use a different file. Make the file readable only
+by the user in `XRAY_PROXY_USER` (default `1000:1000`; the systemd user service
+uses your UID and GID). The URL is mounted as a secret, and Xray's generated
+configuration lives in temporary container storage.
 
-```yaml
-outgoing:
-  proxies:
-    all://:
-      - http://throne-relay:12334
-```
-
-For direct mode, remove the relay from `outgoing.proxies` or point
-`SEARXNG_SETTINGS_DIR` to settings that already use direct connections. Then
-start without the relay:
-
-```bash
-THRONE_RELAY_REPLICAS=0 docker compose -f compose.yaml up -d --build --wait
-```
-
-For socket activation in direct mode, set `THRONE_RELAY_REPLICAS=0` in the
-systemd service as well, so future activations leave the relay off.
-
-### Replace the Throne relay with Xray
-
-Save the Deep Re SearXNG subscription URL as the only line of
-`.xray-subscription-url` in the repository root. This file is excluded from Git
-and Docker builds. Set `XRAY_SUBSCRIPTION_FILE` to use a different file.
-Make the file readable only by the user in `XRAY_PROXY_USER` (default
-`1000:1000`; the systemd user service uses your UID and GID). The URL is
-mounted as a secret, and Xray's generated configuration lives in temporary
-container storage.
-
-In your private SearXNG settings, replace `http://throne-relay:12334` with
-`http://xray-proxy:12334` under `outgoing.proxies`. Then launch:
-
-```bash
-docker compose -f compose.yaml -f compose.xray.yaml up -d --build --wait
-```
-
-For IEEE2SearXNG, use `-f compose.yaml -f compose.xray.yaml -f ../IEEE2SearXNG/compose.ieee.yaml`
-and set `IEEE_XPLORE_PROXY=http://xray-proxy:12334`. For socket activation, set
-`Environment=COMPOSE_FILE=compose.yaml:compose.xray.yaml` in a service drop-in,
-appending `:../IEEE2SearXNG/compose.ieee.yaml` and the `IEEE_XPLORE_PROXY`
-environment variable when that adapter is installed.
-
-The Xray overlay disables the two Throne relay containers. The proxy accepts
-HTTPS subscriptions that return plain-text or base64-encoded Hysteria2 share
-links using verified TLS. At startup it filters decoded node names by
-`XRAY_NODE_REGEX` (default `.*-hy2$`), then Xray's `leastPing` balancer selects
-the healthy tunnel with the lowest measured HTTPS probe latency. The probe URL
-defaults to `https://www.gstatic.com/generate_204` and can be set with
-`XRAY_PROBE_URL`. If every matching tunnel is down, requests fail without a
-direct fallback.
+The proxy accepts HTTPS subscriptions that return plain-text or
+base64-encoded Hysteria2 share links using verified TLS. At startup it filters
+decoded node names by `XRAY_NODE_REGEX` (default `.*-hy2$`), then Xray's
+`leastPing` balancer selects the healthy tunnel with the lowest measured HTTPS
+probe latency. The probe URL defaults to
+`https://www.gstatic.com/generate_204` and can be set with `XRAY_PROBE_URL`.
+If every matching tunnel is down, unmatched requests fail without a direct
+fallback.
 
 Domains in `XRAY_DIRECT_DOMAINS` bypass the tunnels through a `freedom`
 outbound. The default list holds the engines measured to work from the host
@@ -121,6 +87,25 @@ impersonation on every route; the bundled example settings set
 `impersonate: chrome` for `duckduckgo web`, which works from the direct route.
 `duckduckgo news` and `duckduckgo images` hardcode the firefox impersonation
 upstream and stay blocked.
+
+### IEEE Xplore adapter
+
+The optional [IEEE2SearXNG](../IEEE2SearXNG) checkout is nested at
+`IEEE2SearXNG/` (its own git history, ignored by this repository's Git and
+Docker builds). It adds a Playwright worker that searches IEEE Xplore's results
+page with headed Chromium through the Xray tunnels, plus the
+`ieee xplore` engine (`!ieeex`). Apply its overlay from this checkout:
+
+```bash
+docker compose -p deep-re-searxng \
+  -f compose.yaml -f IEEE2SearXNG/compose.ieee.yaml up -d --build --wait
+```
+
+For socket activation, link `IEEE2SearXNG/systemd/ieee-xplore.conf` into
+`~/.config/systemd/user/deep-re-searxng.service.d/` — it sets
+`COMPOSE_FILE=compose.yaml:IEEE2SearXNG/compose.ieee.yaml` for both startup
+and shutdown. See the adapter's own [README](../IEEE2SearXNG/README.md) for
+engine registration and limits.
 
 ### Recovering a local deployment
 
