@@ -90,9 +90,10 @@ upstream and stay blocked.
 
 ### IEEE Xplore adapter
 
-The optional [IEEE2SearXNG](../IEEE2SearXNG) checkout is nested at
-`IEEE2SearXNG/` (its own git history, ignored by this repository's Git and
-Docker builds). It adds a Playwright worker that searches IEEE Xplore's results
+The optional [IEEE2SearXNG](../IEEE2SearXNG) adapter lives at `IEEE2SearXNG/`
+(part of this repository; its directory-local `.gitignore` keeps build
+artifacts out, and the root `.dockerignore` keeps it out of the MCP image
+context). It adds a Playwright worker that searches IEEE Xplore's results
 page with headed Chromium through the Xray tunnels, plus the
 `ieee xplore` engine (`!ieeex`). Apply its overlay from this checkout:
 
